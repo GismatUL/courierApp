@@ -7,6 +7,7 @@ use App\Modules\Network\NetworkServiceProvider;
 use App\Modules\Parcels\ParcelsServiceProvider;
 use App\Modules\Reports\ReportsServiceProvider;
 use App\Modules\Settings\SettingsServiceProvider;
+use App\Modules\Warehouse\WarehouseServiceProvider;
 use App\Providers\AppServiceProvider;
 
 // Module order is also the order of rows in the permission matrix.
@@ -18,5 +19,6 @@ return [
     NetworkServiceProvider::class,
     CouriersServiceProvider::class,
     ParcelsServiceProvider::class,
+    WarehouseServiceProvider::class,
     SettingsServiceProvider::class,
 ];

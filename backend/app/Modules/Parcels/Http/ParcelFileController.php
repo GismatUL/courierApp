@@ -5,6 +5,7 @@ namespace App\Modules\Parcels\Http;
 use App\Http\Controllers\Controller;
 use App\Modules\Parcels\Livewire\ImportParcels;
 use App\Modules\Parcels\Models\Parcel;
+use App\Modules\Parcels\Services\ParcelExport;
 use App\Modules\Parcels\Services\ParcelFilters;
 use App\Shared\Support\QrCode;
 use App\Shared\Support\Spreadsheet;
@@ -30,21 +31,7 @@ class ParcelFileController extends Controller
 
     public function export(Request $request): StreamedResponse
     {
-        $rows = ParcelFilters::apply($request->query())
-            ->with(['merchant:id,business_name', 'zone:id,name', 'deliveryMan.user:id,name'])
-            ->orderByDesc('id')
-            ->lazy(500)
-            ->map(fn (Parcel $p) => [
-                $p->tracking_id, $p->invoice_no, $p->merchant_invoice_no, $p->merchant->business_name, $p->customer_name,
-                $p->customer_phone, $p->customer_address, $p->zone->name, $p->status->label(), $p->deliveryMan?->user->name,
-                (float) $p->delivery_charge, $p->parcel_count, (float) $p->cash_collection, (float) $p->total,
-                $p->created_date?->timezone('Asia/Baku')->format('Y-m-d H:i'),
-            ]);
-
-        return Spreadsheet::download('paketler-'.now('Asia/Baku')->format('Y-m-d-His').'.xlsx', [
-            'İzləmə kodu', 'Qaimə №', 'Partnyor qaiməsi', 'Partnyor', 'Müştəri', 'Telefon', 'Ünvan', 'Zona', 'Status', 'Kuryer',
-            'Çatdırılma qiyməti', 'Say', 'Nağd toplama', 'Ümumi', 'Tarix',
-        ], $rows);
+        return ParcelExport::download(ParcelFilters::apply($request->query()));
     }
 
     public function importTemplate(): StreamedResponse

@@ -33,7 +33,7 @@
                 <td class="px-4 py-3 font-semibold">{{ $shelf->name }}</td>
                 <td class="px-4 py-3 font-mono">{{ $shelf->code }}</td>
                 <td class="px-4 py-3">{{ $shelf->zone->name }}</td>
-                <td class="px-4 py-3 text-muted" title="Paket modulu əlavə edildikdən sonra hesablanacaq">—</td>
+                <td class="px-4 py-3">{{ $shelf->parcels_count }}</td>
                 <td class="px-4 py-3">{{ $shelf->limit !== null ? number_format($shelf->limit, 0, '.', ' ') : 'limitsiz' }}</td>
                 <td class="px-4 py-3"><span class="block size-12 [&_svg]:size-full">{!! \App\Shared\Support\QrCode::svg($shelf->code, 48) !!}</span></td>
                 <td class="px-4 py-3"><x-admin.status-badge :active="$shelf->status" /></td>

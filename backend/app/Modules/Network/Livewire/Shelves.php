@@ -15,7 +15,7 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
-/** Qutular / rəflər (spec §7.6). Parcel counts and "Təyin Et" come with the courier panel. */
+/** Qutular / rəflər (spec §7.6). Filling a box and "Təyin Et" live in the Courier Panel (Warehouse module). */
 #[Title('Qutular')]
 class Shelves extends Component
 {
@@ -56,7 +56,7 @@ class Shelves extends Component
     {
         return view('network::shelves', [
             'shelves' => Shelf::query()
-                ->with('zone:id,name')
+                ->with('zone:id,name')->withCount('parcels')
                 ->when($this->zoneId !== '', fn ($q) => $q->where('zone_id', (int) $this->zoneId))
                 ->when($this->search !== '', fn ($q) => $q->where(fn ($q) => $q
                     ->whereLike('name', "%{$this->search}%")

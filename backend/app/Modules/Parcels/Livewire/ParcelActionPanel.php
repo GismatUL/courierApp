@@ -10,6 +10,7 @@ use App\Modules\Parcels\Services\ParcelWorkflow;
 use App\Modules\Parcels\Workflow\ParcelActions;
 use App\Shared\Livewire\Concerns\Toasts;
 use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
@@ -39,14 +40,37 @@ class ParcelActionPanel extends Component
     /** @var array<string, string> */
     public array $failed = [];
 
+    /**
+     * Courier Panel buttons (spec §5.1) open the dialog for one fixed action, authorised by the panel's own keys
+     * instead of parcel_status_update.
+     */
+    public const PANEL_ABILITIES = [
+        'out_for_delivery' => 'deliveryman_panel_read',
+        'delivered' => 'deliveryman_panel_read',
+        'partial_delivered' => 'deliveryman_panel_read',
+        'return_to_courier' => 'deliveryman_panel_parcel_return',
+        'change_courier' => 'deliveryman_panel_change_deliveryman',
+    ];
+
+    /** The single action this dialog was opened for from the Courier Panel, or null for the full dialog. */
+    #[Locked]
+    public ?string $only = null;
+
     #[On('parcel-action')]
-    public function openFor(int $parcelId): void
+    public function openFor(int $parcelId, ?string $only = null): void
     {
-        Gate::authorize('parcel_status_update');
+        abort_if($only !== null && ! isset(self::PANEL_ABILITIES[$only]), 404);
+        Gate::authorize($only !== null ? self::PANEL_ABILITIES[$only] : 'parcel_status_update');
         $this->resetPanel();
+        $this->only = $only;
         $this->parcelId = $parcelId;
-        $this->action = array_key_first(ParcelActions::availableFor(Parcel::findOrFail($parcelId)->status)) ?? '';
+        $this->action = $only ?? array_key_first(ParcelActions::availableFor(Parcel::findOrFail($parcelId)->status)) ?? '';
         $this->open = true;
+    }
+
+    private function authorizeSubmit(): void
+    {
+        Gate::authorize($this->only !== null ? self::PANEL_ABILITIES[$this->only] : 'parcel_status_update');
     }
 
     /** @param list<string> $trackingIds */
@@ -94,7 +118,11 @@ class ParcelActionPanel extends Component
 
     public function submit(ParcelWorkflow $workflow): void
     {
-        Gate::authorize('parcel_status_update');
+        $this->authorizeSubmit();
+        if ($this->only !== null) {
+            abort_unless($this->parcelId, 404);
+            $this->action = $this->only;
+        }
         $this->failed = [];
         $input = array_map(fn ($v) => $v === '' ? null : $v, $this->input);
 
@@ -118,6 +146,7 @@ class ParcelActionPanel extends Component
 
     public function undo(ParcelWorkflow $workflow): void
     {
+        abort_if($this->only !== null, 403);
         Gate::authorize('parcel_status_update');
         $workflow->undo(Parcel::findOrFail($this->parcelId), auth()->id());
         $this->finish('Son əməliyyat geri alındı.');
@@ -132,7 +161,7 @@ class ParcelActionPanel extends Component
 
     private function resetPanel(): void
     {
-        $this->reset('parcelId', 'trackingIds', 'scan', 'action', 'failed');
+        $this->reset('only', 'parcelId', 'trackingIds', 'scan', 'action', 'failed');
         $this->input = ['sms' => []];
         $this->resetValidation();
     }
@@ -140,7 +169,7 @@ class ParcelActionPanel extends Component
     public function render()
     {
         $parcel = $this->parcelId ? Parcel::find($this->parcelId) : null;
-        $actions = $parcel ? ParcelActions::availableFor($parcel->status) : array_map(fn ($a) => $a['label'], ParcelActions::all());
+        $actions = $parcel ? array_intersect_key(ParcelActions::availableFor($parcel->status), $this->only ? [$this->only => 1] : ParcelActions::all()) : array_map(fn ($a) => $a['label'], ParcelActions::all());
         $definition = $this->action !== '' && isset(ParcelActions::all()[$this->action]) ? ParcelActions::get($this->action) : null;
 
         return view('parcels::action-panel', [

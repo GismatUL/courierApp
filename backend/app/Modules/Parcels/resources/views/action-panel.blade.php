@@ -105,7 +105,7 @@
 
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                    @if ($parcel && $parcel->events()->where('reverted', false)->whereNotIn('action', ['create', 'undo'])->exists())
+                    @if (! $only && $parcel && $parcel->events()->where('reverted', false)->whereNotIn('action', ['create', 'undo'])->exists())
                         <x-admin.button variant="danger" wire:click="undo" wire:confirm="Son əməliyyat geri alınsın?">Son əməliyyatı geri al</x-admin.button>
                     @endif
                 </div>

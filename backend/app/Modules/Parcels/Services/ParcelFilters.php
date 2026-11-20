@@ -19,8 +19,10 @@ class ParcelFilters
         $term = $value('q');
         $invoice = $value('invoice');
         $shops = array_map('intval', (array) ($f['shops'] ?? []));
+        $statuses = array_map('intval', (array) ($f['statuses'] ?? []));
 
         return $query
+            ->when($statuses !== [], fn ($q) => $q->whereIn('status', $statuses))
             ->when($value('dateFrom') !== '', fn ($q) => $q->where('created_date', '>=', $value('dateFrom').' 00:00:00'))
             ->when($value('dateTo') !== '', fn ($q) => $q->where('created_date', '<=', $value('dateTo').' 23:59:59'))
             ->when($value('status') !== '', fn ($q) => $q->where('status', (int) $value('status')))
