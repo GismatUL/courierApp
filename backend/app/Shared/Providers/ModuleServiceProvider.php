@@ -11,6 +11,7 @@ use Illuminate\Support\Str;
 /**
  * Base provider for a module in app/Modules/<Name>. By convention it loads, when present:
  *   routes.php          admin routes (prefix /admin, name "admin.", "web" middleware)
+ *   api.php             public API routes for frontend/ (prefix /api/v1, name "api.", "api" middleware)
  *   resources/views     as view namespace "<name>::" (anonymous components as <x-<name>::…>)
  *   Database/Migrations
  *   permissions.php     the module's rows in the permission matrix
@@ -51,8 +52,14 @@ abstract class ModuleServiceProvider extends ServiceProvider
             $this->loadMigrationsFrom($migrations);
         }
 
-        if (is_file($routes = $this->path('routes.php')) && ! $this->app->routesAreCached()) {
-            Route::middleware('web')->prefix('admin')->name('admin.')->group($routes);
+        if (! $this->app->routesAreCached()) {
+            if (is_file($routes = $this->path('routes.php'))) {
+                Route::middleware('web')->prefix('admin')->name('admin.')->group($routes);
+            }
+
+            if (is_file($routes = $this->path('api.php'))) {
+                Route::middleware('api')->prefix('api/v1')->name('api.')->group($routes);
+            }
         }
 
         if ($this->commands && $this->app->runningInConsole()) {
