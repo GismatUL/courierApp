@@ -6,6 +6,7 @@ import { StoreBadges } from "@/components/Illustrations";
 import { PhoneTracking, PhoneTrackingMobile } from "@/components/PhoneTracking";
 import { FigmaIcon, LinkButton } from "@/components/ui";
 import { Band, BusinessLeadSection, Desk, Eyebrow, H2, IntegrationsSection, Mob } from "@/components/sections";
+import { apiGet, type FaqItem } from "@/lib/api";
 import { FAQ, FAQ_MOBILE } from "@/lib/data";
 
 /* Figma frames "01 · Ana səhifə" (2:20213, desktop ≥ lg) and "11 · Mobil / Ana səhifə" (2:20276, < lg).
@@ -37,7 +38,24 @@ const BENEFITS = [
 const PAYMENTS = ["₼  Nağd ödəniş", "▰  Bank kartı", "↔  Şirkətlər üçün köçürmə"];
 const CITY_LINKS = ["Bakı", "Sumqayıt", "Gəncə", "Mingəçevir", "Şirvan", "Lənkəran", "Şəki", "Quba", "Naxçıvan", "Xırdalan", "Qəbələ"];
 
-export default function Home() {
+// Re-render every 5 min, also when the build ran without the API (the fallback below then gets replaced).
+export const revalidate = 300;
+
+/** FAQ from the API (edited in the admin), cached 5 min; the bundled copy is used while the API is unreachable (e.g. at build time). */
+async function loadFaq() {
+  try {
+    const items = await apiGet<FaqItem[]>("/faq");
+    return {
+      items: items.map((f) => ({ q: f.question, a: f.answer })),
+      mobile: items.map((f) => ({ q: f.question_short ?? f.question, a: f.answer_short ?? undefined })),
+    };
+  } catch {
+    return { items: FAQ, mobile: FAQ_MOBILE };
+  }
+}
+
+export default async function Home() {
+  const faq = await loadFaq();
   return (
     <>
       <HeroBlock />
@@ -247,7 +265,7 @@ export default function Home() {
       {/* FAQ 2:20227 / 2:20290 */}
       <Band id="faq" tone="subtle" className="scroll-mt-[112px] lg:scroll-mt-[94px] lg:py-16">
         <H2><span className="lg:hidden">Sualınız var?</span><span className="hidden lg:inline">Sualınız var? Cavabımız hazırdır.</span></H2>
-        <Faq items={FAQ} mobileItems={FAQ_MOBILE} />
+        <Faq items={faq.items} mobileItems={faq.mobile} />
       </Band>
 
       {/* Cities 2:20228 / 2:20291 */}

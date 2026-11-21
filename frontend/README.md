@@ -24,11 +24,19 @@ npm run build && npm start
 
 Dark mode (Figma frame 14 colors): the ☾/☀ toggle in the header switches it and remembers the choice; until then it follows the OS setting.  Language switcher AZ/RU/EN covers header + hero (`lib/i18n.tsx`); the rest of the copy is Azerbaijani — move it into the dictionary or `next-intl` when you add full translations.
 
+## Backend API
+`lib/api.ts` talks to the Laravel API in `backend/` (`NEXT_PUBLIC_API_URL`, default `http://localhost:8010/api/v1`; see `.env.example`). Wired so far:
+- Homepage FAQ ← `GET /faq` (re-rendered every 5 min; falls back to `lib/data.ts` when the API is down).
+- Business lead form (`LeadForm`) → `POST /business-leads`.
+- Courier sign-up: cities ← `GET /cities`, form → `POST /courier-applications`.
+
+Both are managed in the admin under **Sayt**.
+
 ## Where to plug in the backend
 - `lib/pricing.ts` — price formula + `estimateKm` (placeholder; replace with Google/Yandex/OSRM distance).
-- `lib/data.ts` — cities, FAQ.
+- `lib/data.ts` — FAQ fallback copy; `lib/regions.ts` — city picker list (move to `GET /cities` with the order flow).
 - `components/BakuMap.tsx` is the schematic Figma map; swap for Google Maps / Mapbox / Leaflet.
 - `app/(site)/tracking/page.tsx` — simulated ETA countdown; replace with WebSocket/polling (e.g. Laravel Reverb / Pusher).
-- Forms (`LeadForm`, courier signup, login/OTP, order, dashboard filters) only update local state — wire them to your API.
+- Forms still on local state only: login/OTP, order, dashboard filters (lead and courier sign-up are wired, see above). The city picker still uses `lib/regions.ts`.
 
 Brand: **Kuryer.net** (domain `kuryer.net`). Prices, metrics, partner names, legal details (company name, VÖEN) and the promo `[CODE]` are still placeholders.

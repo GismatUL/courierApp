@@ -34,6 +34,13 @@ return [
             ['label' => 'Partnyor növləri', 'route' => 'admin.merchant-types.index', 'permission' => 'merchant_read'],
         ]],
 
+        ['label' => 'Sayt', 'icon' => 'globe', 'items' => [
+            ['label' => 'Biznes müraciətləri', 'route' => 'admin.business-leads.index', 'permission' => 'business_lead_read'],
+            ['label' => 'Kuryer müraciətləri', 'route' => 'admin.courier-applications.index', 'permission' => 'courier_application_read'],
+            ['label' => 'Şəhərlər', 'route' => 'admin.website.cities', 'permission' => 'website_content_read'],
+            ['label' => 'FAQ', 'route' => 'admin.website.faq', 'permission' => 'website_content_read'],
+        ]],
+
         ['label' => 'İdarəetmə', 'icon' => 'settings-2', 'items' => [
             ['label' => 'Filiallar', 'route' => 'admin.hubs.index', 'permission' => 'hub_read'],
             ['label' => 'Kuryer', 'route' => 'admin.couriers.index', 'permission' => 'delivery_man_read'],

@@ -7,6 +7,7 @@ use App\Modules\Access\Models\Role;
 use App\Modules\Access\Models\User;
 use App\Modules\Network\Database\Seeders\NetworkSeeder;
 use App\Modules\Settings\Database\Seeders\CurrencySeeder;
+use App\Modules\Website\Database\Seeders\WebsiteSeeder;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -20,7 +21,7 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $this->call([NetworkSeeder::class, CurrencySeeder::class, StaffSeeder::class]);
+        $this->call([NetworkSeeder::class, CurrencySeeder::class, StaffSeeder::class, WebsiteSeeder::class]);
 
         $email = env('ADMIN_EMAIL');
         $password = env('ADMIN_PASSWORD');

@@ -2,6 +2,7 @@
 
 // Azerbaijani messages for the validation rules used in the admin panel; other rules fall back to English.
 return [
+    'accepted' => ':attribute təsdiqlənməlidir.',
     'between' => [
         'numeric' => ':attribute :min ilə :max arasında olmalıdır.',
     ],
@@ -32,5 +33,15 @@ return [
     'string' => ':attribute mətn olmalıdır.',
     'unique' => 'Bu :attribute artıq mövcuddur.',
 
-    'attributes' => [],
+    // Field names of the public API (/api/v1); admin forms name their own (prefixed) fields.
+    'attributes' => [
+        'name' => 'Ad',
+        'company' => 'Şirkət',
+        'phone' => 'Telefon',
+        'monthly_volume' => 'Aylıq çatdırılma sayı',
+        'city_id' => 'Şəhər',
+        'vehicle' => 'Nəqliyyat növü',
+        'adult' => '18 yaş təsdiqi',
+        'consent' => 'Şəxsi məlumatların emalına razılıq',
+    ],
 ];
