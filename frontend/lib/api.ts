@@ -57,13 +57,13 @@ function xsrfToken(): string {
  * State-changing request from the browser with the session cookie and CSRF token (fetched once; every API
  * response refreshes the XSRF-TOKEN cookie). Throws ApiError with a user-facing message; 204 resolves to undefined.
  */
-export async function apiSend<T = void>(method: "POST" | "PUT" | "PATCH" | "DELETE", path: string, body?: unknown, lang: Lang = "az"): Promise<T> {
+export async function apiSend<T = void>(method: "POST" | "PUT" | "PATCH" | "DELETE", path: string, body?: unknown, lang: Lang = "az", headers: Record<string, string> = {}): Promise<T> {
   try {
     if (!xsrfToken()) await fetch(`${API_ORIGIN}/sanctum/csrf-cookie`, { credentials: "include" });
     const res = await fetch(`${API_URL}${path}`, {
       method,
       credentials: "include",
-      headers: { Accept: "application/json", "Content-Type": "application/json", "Accept-Language": lang, "X-XSRF-TOKEN": xsrfToken() },
+      headers: { ...headers, Accept: "application/json", "Content-Type": "application/json", "Accept-Language": lang, "X-XSRF-TOKEN": xsrfToken() },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     return await parse<T>(res, lang);
@@ -108,6 +108,45 @@ export type Tariffs = {
   extras: { code: string; label: string; price: string }[];
   rules: { scheduled_discount_pct: number; insurance_included_value: string; insurance_rate_pct: number };
 };
+
+export type OrderStatus = "searching" | "assigned" | "picked_up" | "delivered" | "cancelled";
+export type OrderStop = {
+  position: number; kind: "pickup" | "dropoff"; address: string; time_window: string | null; contact_name: string | null;
+  contact_phone: string | null; entrance: string | null; note: string | null; cash_amount: string;
+};
+export type Order = {
+  tracking_id: string; status: { code: OrderStatus; label: string }; can_cancel: boolean;
+  vehicle: QuoteInput["vehicle"]; mode: QuoteInput["mode"]; weight: string; contents: string | null; declared_value: string;
+  distance_km: number; lines: Quote["lines"]; total: string; currency: "AZN"; payment_method: string;
+  stops: OrderStop[]; courier: { name: string | null; car_type: string | null } | null; cancel_reason: string | null;
+  created_at: string; assigned_at: string | null; picked_up_at: string | null; delivered_at: string | null; cancelled_at: string | null;
+};
+export type OrderStats = { today: number; today_delivered: number; today_open: number; month: number };
+export type Page<T> = { data: T[]; meta: { page: number; per_page: number; total: number; last_page: number } };
+
+/** Paginated GET in the browser: the whole {data, meta} body, not only data. */
+export async function apiGetPage<T>(path: string, lang: Lang = "az"): Promise<Page<T>> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, { headers: { Accept: "application/json", "Accept-Language": lang }, credentials: "include" });
+  } catch {
+    throw new ApiError(GENERIC[lang], 0);
+  }
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new ApiError(body?.message || GENERIC[lang], res.status, body?.errors ?? {});
+  return body as Page<T>;
+}
+
+/** Where login / SMS sign-in continue (e.g. back to the order form); defaults to the dashboard. */
+export function afterLogin(): string {
+  try {
+    const next = sessionStorage.getItem("after-login");
+    sessionStorage.removeItem("after-login");
+    return next?.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
+  } catch {
+    return "/dashboard";
+  }
+}
 
 /** What the SMS screen (/login/verify) confirms; kept in this tab's sessionStorage, never in the URL. */
 export type SmsFlow = { flow: "login" | "courier"; phone: string; type?: AccountType; resendAfter?: number };

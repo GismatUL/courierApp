@@ -11,6 +11,9 @@ return [
         // Open to every signed-in user (it is where login lands); its cards will check their own keys.
         ['label' => 'İdarə Paneli', 'icon' => 'layout-dashboard', 'route' => 'admin.dashboard'],
 
+        // On-demand orders from the website (not in the spec's menu).
+        ['label' => 'Sayt sifarişləri', 'icon' => 'list-todo', 'route' => 'admin.website-orders.index', 'permission' => 'website_order_read'],
+
         ['label' => 'Paketlər', 'icon' => 'package', 'items' => [
             ['label' => 'Paketlər', 'route' => 'admin.parcels.index', 'permission' => 'parcel_read'],
             ['label' => 'Əlavə et', 'route' => 'admin.parcels.create', 'permission' => 'parcel_create'],

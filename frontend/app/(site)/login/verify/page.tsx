@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import clsx from "clsx";
 import { AuthLayout } from "@/components/AuthPanel";
 import { btn } from "@/components/ui";
-import { apiPost, errorText, readSmsFlow, saveSmsFlow, type SmsFlow } from "@/lib/api";
+import { afterLogin, apiPost, errorText, readSmsFlow, saveSmsFlow, type SmsFlow } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 
 /* Figma frame "10 · SMS təsdiqi" (2:20272), workspace 2:20274.
@@ -62,7 +62,7 @@ export default function VerifyPage() {
     try {
       await apiPost(ENDPOINTS[flow.flow].verify, { phone: flow.phone, code: code.join(""), type: flow.flow === "login" ? flow.type : undefined }, lang);
       try { sessionStorage.removeItem("sms-flow"); } catch {}
-      if (flow.flow === "login") router.push("/dashboard");
+      if (flow.flow === "login") router.push(afterLogin());
       else { setDone(true); setBusy(false); }
     } catch (e) {
       setError(errorText(e, lang));

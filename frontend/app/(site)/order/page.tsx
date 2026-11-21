@@ -1,6 +1,7 @@
 "use client";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import clsx from "clsx";
 import { CheckCircle2 } from "lucide-react";
 import { BoxField } from "@/components/PriceCalculator";
@@ -9,6 +10,10 @@ import { OrderMobile } from "@/components/OrderMobile";
 import { Container, FigmaIcon, btn } from "@/components/ui";
 import { azn, num, VEHICLES, type Vehicle } from "@/lib/pricing";
 import { amount, useQuote } from "@/lib/quote";
+import { ApiError, apiSend, errorText, type Order } from "@/lib/api";
+
+/** sessionStorage key of a form kept while the visitor signs in. */
+const DRAFT_KEY = "order-draft";
 import { useI18n } from "@/lib/i18n";
 
 /* Figma frame "02 · Sifariş yarat" (2:20231). Sample values from the design are used as placeholders. */
@@ -93,7 +98,23 @@ export default function OrderPage() {
   const [payment, setPayment] = useState<"cash" | "card" | "balance">("cash");
   const [promo, setPromo] = useState("");
   const [appliedPromo, setAppliedPromo] = useState("");
-  const [placed, setPlaced] = useState(false);
+  const [placed, setPlaced] = useState<Order | null>(null);
+  const [placing, setPlacing] = useState(false);
+  const [placeError, setPlaceError] = useState("");
+  const router = useRouter();
+  // One key per filled-in form: a double click or a retry after a lost response does not create a second order.
+  const idempotencyKey = useRef("");
+
+  // A form left for the login page comes back filled in.
+  useEffect(() => {
+    try {
+      const draft = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? "null");
+      sessionStorage.removeItem(DRAFT_KEY);
+      if (!draft) return;
+      setVehicle(draft.vehicle); setMode(draft.mode); setPoints(draft.points); setWeight(draft.weight); setWhat(draft.what);
+      setDeclared(draft.declared); setExtras(draft.extras); setPayment(draft.payment); setPromo(draft.promo); setAppliedPromo(draft.appliedPromo);
+    } catch {}
+  }, []);
 
   // Priced by the API; until addresses are typed the design's sample route is quoted.
   const { lang } = useI18n();
@@ -112,14 +133,46 @@ export default function OrderPage() {
   const from = points[0].address.split(",")[0] || SAMPLE[0].short;
   const to = points[points.length - 1].address.split(",")[0] || SAMPLE[1].short;
 
+  const placeOrder = async () => {
+    if (points.some((p) => !p.address.trim())) return setPlaceError("Bütün ünvanları daxil edin.");
+    setPlacing(true);
+    setPlaceError("");
+    idempotencyKey.current ||= crypto.randomUUID();
+    try {
+      const order = await apiSend<Order>("POST", "/orders", {
+        vehicle, mode, weight, contents: what || null, declared_value: declaredValue, payment_method: payment, promo: appliedPromo || undefined,
+        extras: quoteInput.extras,
+        stops: points.map((p) => ({
+          address: p.address.trim(), time_window: p.window || null, contact_name: p.name || null, contact_phone: p.phone || null,
+          entrance: p.entry || null, note: p.notes || null, cash_amount: p.cash ? parseFloat(p.cashAmount.replace(",", ".")) || 0 : 0,
+        })),
+      }, lang, { "Idempotency-Key": idempotencyKey.current });
+      setPlaced(order);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) {
+        // Sign in first; the form is kept in this tab and restored on return.
+        try {
+          sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ vehicle, mode, points, weight, what, declared, extras, payment, promo, appliedPromo }));
+          sessionStorage.setItem("after-login", "/order");
+        } catch {}
+        router.push("/login");
+        return;
+      }
+      setPlaceError(errorText(e, lang));
+    } finally {
+      setPlacing(false);
+    }
+  };
+
   if (placed)
     return (
       <Container className="py-20">
         <div className="mx-auto max-w-lg rounded-3xl bg-card p-8 text-center">
           <CheckCircle2 className="mx-auto text-emerald-500" size={56} />
           <h1 className="mt-4 text-[30px] font-bold leading-[1.4]">Sifariş qəbul edildi</h1>
-          <p className="mt-2 text-muted">Kuryer axtarılır. Statusu canlı izləyə bilərsiniz.</p>
-          <Link href="/tracking" className={btn("accent", "lg", "mt-6 w-full")}>Sifarişi izlə&nbsp;&nbsp;→</Link>
+          <p className="mt-2 text-muted">Sifariş nömrəsi <b className="text-ink">#{placed.tracking_id}</b> · {azn(amount(placed.total))}</p>
+          <p className="mt-1 text-muted">{placed.status.label}. Statusu kabinetinizdə izləyə bilərsiniz.</p>
+          <Link href="/dashboard" className={btn("accent", "lg", "mt-6 w-full")}>Sifarişlərim&nbsp;&nbsp;→</Link>
         </div>
       </Container>
     );
@@ -136,7 +189,7 @@ export default function OrderPage() {
       payment={payment} setPayment={setPayment}
       promo={promo} setPromo={setPromo} applyPromo={() => setAppliedPromo(promo)} promoNote={promoNote} quoteError={quoteError}
       km={km} lines={price.lines} total={price.total} from={from} to={to}
-      onSubmit={() => setPlaced(true)}
+      onSubmit={placeOrder} placing={placing} placeError={placeError}
     />
     <div className="hidden bg-surface lg:block">
       <Container className="flex flex-col gap-7 pb-16 pt-10 leading-[1.4]">
@@ -156,7 +209,7 @@ export default function OrderPage() {
         </ol>
 
         <form
-          onSubmit={(e) => { e.preventDefault(); setPlaced(true); }}
+          onSubmit={(e) => { e.preventDefault(); placeOrder(); }}
           className="flex flex-col gap-8 lg:flex-row lg:items-start"
         >
           <div className="flex min-w-0 flex-col gap-6 lg:w-[840px] lg:min-w-0 lg:shrink">
@@ -298,7 +351,8 @@ export default function OrderPage() {
               </div>
               <p className="text-[42px] font-bold text-ink">{azn(price.total)}</p>
               {quoteError && <p role="alert" className="-mt-2 text-sm font-semibold text-brand-500">{quoteError}</p>}
-              <button type="submit" className={btn("accent", "lg", "w-full whitespace-pre")}>{`Sifariş et · ${azn(price.total)}  →`}</button>
+              <button type="submit" disabled={placing} aria-busy={placing} className={btn("accent", "lg", "w-full whitespace-pre")}>{`Sifariş et · ${azn(price.total)}  →`}</button>
+              {placeError && <p role="alert" className="-mt-2 text-sm font-semibold text-brand-500">{placeError}</p>}
               <p className="text-xs text-muted">Qiymət ünvan və xidmətlərə görə yenilənir.<br />Nümunə hesablama.</p>
             </div>
             <div className="flex flex-col gap-5 rounded-3xl bg-brand-surface p-6">

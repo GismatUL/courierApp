@@ -5,6 +5,7 @@ use App\Modules\Clients\ClientsServiceProvider;
 use App\Modules\Couriers\CouriersServiceProvider;
 use App\Modules\Merchants\MerchantsServiceProvider;
 use App\Modules\Network\NetworkServiceProvider;
+use App\Modules\Orders\OrdersServiceProvider;
 use App\Modules\Parcels\ParcelsServiceProvider;
 use App\Modules\Pricing\PricingServiceProvider;
 use App\Modules\Reports\ReportsServiceProvider;
@@ -26,5 +27,6 @@ return [
     SettingsServiceProvider::class,
     ClientsServiceProvider::class,
     PricingServiceProvider::class,
+    OrdersServiceProvider::class,
     WebsiteServiceProvider::class,
 ];

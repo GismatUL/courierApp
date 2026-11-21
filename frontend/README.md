@@ -30,7 +30,8 @@ Dark mode (Figma frame 14 colors): the ☾/☀ toggle in the header switches it 
 - Business lead form (`LeadForm`) → `POST /business-leads`.
 - Courier sign-up: cities ← `GET /cities`, form → `POST /courier-applications` (sends an SMS code), then `/login/verify` confirms the phone (`/courier-applications/verify`, `/resend`).
 - Login: phone + password → `POST /auth/login`; "SMS kodu ilə" / "Şifrəni unutmusunuz?" → `POST /auth/otp`, then `/login/verify` → `POST /auth/otp/verify` (signs in, or creates the account with the chosen Fərdi/Biznes type). The "Kuryer" tab only points couriers to the app. The SMS screen reads its flow from `sessionStorage` (`saveSmsFlow`).
-- Dashboard: `GET /me` (signed out → `/login`), saved addresses (`/addresses`), notification settings (`PUT /me/notifications`), sign-out. Orders, metrics, balance, API keys and team are still placeholders.
+- Dashboard: `GET /me` (signed out → `/login`), saved addresses (`/addresses`), notification settings (`PUT /me/notifications`), sign-out, the order table (`GET /orders` with period/status/search, pagination, cancel via `POST /orders/{id}/cancel`) and the today / this-month metrics (`GET /orders/stats`). Balance, API keys and team are still placeholders.
+- Order form → `POST /orders` with an `Idempotency-Key` (one per filled-in form). Signed out: the form is kept in `sessionStorage` (`order-draft`), the visitor signs in and comes back to `/order` (`afterLogin()` in `lib/api.ts`). Only cash payment is accepted until the payments step.
 - Prices: only the API calculates them. The calculator and the order page call `POST /quote` (`lib/quote.ts` `useQuote`, debounced 300 ms; empty addresses are quoted as the design's sample route); promo codes are checked there and the reason is shown when one does not apply. `/pricing` reads `GET /tariffs` (falls back to `VEHICLES` in `lib/pricing.ts`, which otherwise only holds labels, capacities and max weight).
 
 Leads, applications, cities, FAQ, website accounts, tariffs and promo codes are managed in the admin under **Sayt**. In development SMS codes are written to `backend/storage/logs/laravel.log`.
@@ -41,6 +42,6 @@ Leads, applications, cities, FAQ, website accounts, tariffs and promo codes are 
 - `lib/data.ts` — FAQ fallback copy; `lib/regions.ts` — city picker list (move to `GET /cities` with the order flow).
 - `components/BakuMap.tsx` is the schematic Figma map; swap for Google Maps / Mapbox / Leaflet.
 - `app/(site)/tracking/page.tsx` — simulated ETA countdown; replace with WebSocket/polling (e.g. Laravel Reverb / Pusher).
-- Still on local state only: placing the order and the dashboard orders/filters (see above for what is wired). The city picker still uses `lib/regions.ts`.
+- The city picker still uses `lib/regions.ts`; live tracking (`/tracking`) is still the design mock-up (step 6).
 
 Brand: **Kuryer.net** (domain `kuryer.net`). Prices, metrics, partner names, legal details (company name, VÖEN) and the promo `[CODE]` are still placeholders.

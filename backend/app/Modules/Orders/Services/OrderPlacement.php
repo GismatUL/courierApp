@@ -1,0 +1,124 @@
+<?php
+
+namespace App\Modules\Orders\Services;
+
+use App\Modules\Clients\Models\ClientAccount;
+use App\Modules\Orders\Enums\OrderStatus;
+use App\Modules\Orders\Events\OrderStatusChanged;
+use App\Modules\Orders\Models\Order;
+use App\Modules\Pricing\Services\PromoCodes;
+use App\Modules\Pricing\Services\QuoteService;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Places a website order: prices it with the Pricing module (never with numbers from the browser), stores
+ * the quote as the order's fixed price, records the promo code use, logs the first status.
+ * The same Idempotency-Key from the same client returns the order it already created.
+ */
+class OrderPlacement
+{
+    /** Payment methods that work today; card and company balance arrive with the payments step. */
+    public const PAYMENT_METHODS = ['cash'];
+
+    private const TRACKING_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+    public function __construct(
+        private readonly QuoteService $quotes,
+        private readonly PromoCodes $promos,
+    ) {}
+
+    /** @return array{0: Order, 1: bool} the order, and whether it was created now */
+    public function place(ClientAccount $client, array $input, ?string $idempotencyKey = null): array
+    {
+        if ($idempotencyKey !== null && ($existing = $this->existing($client, $idempotencyKey))) {
+            return [$existing, false];
+        }
+
+        if (! in_array($input['payment_method'], self::PAYMENT_METHODS, true)) {
+            throw ValidationException::withMessages(['payment_method' => __('Hazırda yalnız nağd ödəniş mümkündür. Kart və balansla ödəniş tezliklə əlavə olunacaq.')]);
+        }
+
+        try {
+            $order = DB::transaction(fn () => $this->create($client, $input, $idempotencyKey));
+        } catch (UniqueConstraintViolationException $e) {
+            // The same request arrived twice at once: the other one created it.
+            if ($idempotencyKey !== null && ($existing = $this->existing($client, $idempotencyKey))) {
+                return [$existing, false];
+            }
+
+            throw $e;
+        }
+
+        OrderStatusChanged::dispatch($order, null, OrderStatus::Searching);
+
+        return [$order, true];
+    }
+
+    private function create(ClientAccount $client, array $input, ?string $idempotencyKey): Order
+    {
+        $quote = $this->quotes->quote($input, $client);
+
+        // A code the client chose but that no longer applies: refuse rather than charge more than they saw.
+        if (! empty($input['promo']) && $quote['promo_code'] === null) {
+            throw ValidationException::withMessages(['promo' => $quote['promo']['message'] ?? __('Promokod etibarsızdır və ya müddəti bitib.')]);
+        }
+
+        $order = Order::create([
+            'tracking_id' => $this->trackingId(),
+            'client_account_id' => $client->id,
+            'vehicle' => $input['vehicle'],
+            'mode' => $input['mode'],
+            'status' => OrderStatus::Searching,
+            'weight' => $input['weight'],
+            'contents' => $input['contents'] ?? null,
+            'declared_value' => $input['declared_value'] ?? 0,
+            'extras' => $input['extras'] ?? [],
+            'distance_km' => $quote['distance_km'],
+            'price_lines' => $quote['lines'],
+            'discount' => $quote['discount'],
+            'total' => $quote['total'],
+            'promo_code_id' => $quote['promo_code']?->id,
+            'payment_method' => $input['payment_method'],
+            'idempotency_key' => $idempotencyKey,
+        ]);
+
+        foreach (array_values($input['stops']) as $i => $stop) {
+            $order->stops()->create([
+                'position' => $i,
+                'kind' => $i === 0 ? 'pickup' : 'dropoff',
+                'address' => $stop['address'],
+                'time_window' => $stop['time_window'] ?? null,
+                'contact_name' => $stop['contact_name'] ?? null,
+                'contact_phone' => $stop['contact_phone'] ?? null,
+                'entrance' => $stop['entrance'] ?? null,
+                'note' => $stop['note'] ?? null,
+                'cash_amount' => $stop['cash_amount'] ?? 0,
+            ]);
+        }
+
+        $order->events()->create(['from_status' => null, 'status' => OrderStatus::Searching, 'actor_type' => 'client', 'actor_id' => $client->id]);
+
+        if ($quote['promo_code'] !== null) {
+            $this->promos->redeem($quote['promo_code'], $client, $order->id, $quote['discount']);
+        }
+
+        return $order;
+    }
+
+    private function existing(ClientAccount $client, string $key): ?Order
+    {
+        return Order::query()->where('client_account_id', $client->id)->where('idempotency_key', $key)->first();
+    }
+
+    /** "KN" + 8 characters without look-alikes (0/O, 1/I): short to read out, hard to guess. */
+    private function trackingId(): string
+    {
+        do {
+            $id = 'KN'.collect(range(1, 8))->map(fn () => self::TRACKING_ALPHABET[random_int(0, strlen(self::TRACKING_ALPHABET) - 1)])->implode('');
+        } while (Order::query()->where('tracking_id', $id)->exists());
+
+        return $id;
+    }
+}

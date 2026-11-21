@@ -5,7 +5,7 @@ import clsx from "clsx";
 import { AuthLayout, authInput } from "@/components/AuthPanel";
 import { BoxField } from "@/components/PriceCalculator";
 import { btn } from "@/components/ui";
-import { apiPost, errorText, saveSmsFlow, type AccountType } from "@/lib/api";
+import { afterLogin, apiPost, errorText, saveSmsFlow, type AccountType } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 
 /* Figma frame "09 · Telefonla giriş" (2:20268), workspace 2:20270 — updated in the Figma Make code layer (7:988):
@@ -57,7 +57,7 @@ export default function LoginPage() {
           e.preventDefault();
           run(async () => {
             await apiPost("/auth/login", { phone, password }, lang);
-            router.push("/dashboard");
+            router.push(afterLogin());
           });
         }}
       >

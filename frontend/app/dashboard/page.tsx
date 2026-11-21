@@ -1,10 +1,11 @@
 "use client";
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
 import { StatusBadge, btn, type StatusTone, Chevron, SelectChevron } from "@/components/ui";
-import { ApiError, apiGet, apiPost, apiSend, errorText, type Address, type Client, type Notifications } from "@/lib/api";
+import { ApiError, apiGet, apiGetPage, apiPost, apiSend, errorText, type Address, type Client, type Notifications, type Order, type OrderStats, type OrderStatus, type Page } from "@/lib/api";
+import { azn } from "@/lib/pricing";
 import { useI18n, type Lang } from "@/lib/i18n";
 
 /* Figma frame "04 · Müştəri kabineti" (2:20239): own app layout, no site header/footer. */
@@ -19,15 +20,24 @@ const NAV = [
   ["⚙  Bildirişlər", "#notifications"],
 ] as const;
 
-const STATUS: Record<StatusTone, string> = { onway: "Yoldadır", delivered: "Çatdırılıb", searching: "Kuryer axtarılır", cancelled: "Ləğv edilib" };
-const ORDERS: { id: string; route: string; date: string; status: StatusTone; amount: string }[] = [
-  { id: "#AZ-2048", route: "Nizami 203 → Ağ Şəhər", date: "Bu gün, 14:00", status: "onway", amount: "8,40 ₼" },
-  { id: "#AZ-2047", route: "28 May → Yasamal", date: "Dünən, 17:24", status: "delivered", amount: "6,20 ₼" },
-  { id: "#AZ-2046", route: "Gəncə mərkəz → Kəpəz", date: "Bu gün, 12:45", status: "searching", amount: "7,80 ₼" },
-  { id: "#AZ-2045", route: "Sumqayıt → Xırdalan", date: "Bu gün, 12:00", status: "delivered", amount: "14,00 ₼" },
-  { id: "#AZ-2044", route: "Sahil → Nərimanov", date: "Dünən, 18:20", status: "delivered", amount: "8,40 ₼" },
-  { id: "#AZ-2043", route: "Şəki mərkəz → Kiş", date: "Dünən, 16:10", status: "cancelled", amount: "0,00 ₼" },
+/** API statuses → the design's four badge colours. */
+const TONE: Record<OrderStatus, StatusTone> = { searching: "searching", assigned: "onway", picked_up: "onway", delivered: "delivered", cancelled: "cancelled" };
+const STATUS_FILTER: [OrderStatus, string][] = [
+  ["searching", "Kuryer axtarılır"], ["assigned", "Kuryer təyin edildi"], ["picked_up", "Yoldadır"], ["delivered", "Çatdırılıb"], ["cancelled", "Ləğv edilib"],
 ];
+const PER_PAGE = 10;
+
+/** "Bu gün, 14:00" / "Dünən, 17:24" / "21.11.2026, 09:00" in Baku time. */
+function when(iso: string): string {
+  const fmt = (d: Date, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("az-AZ", { timeZone: "Asia/Baku", ...o }).format(d);
+  const d = new Date(iso);
+  const day = (x: Date) => fmt(x, { year: "numeric", month: "2-digit", day: "2-digit" });
+  const time = fmt(d, { hour: "2-digit", minute: "2-digit", hour12: false });
+  if (day(d) === day(new Date())) return `Bu gün, ${time}`;
+  if (day(d) === day(new Date(Date.now() - 86_400_000))) return `Dünən, ${time}`;
+  return `${day(d)}, ${time}`;
+}
+const short = (address: string | undefined) => (address ?? "").split(",")[0];
 const COLS = ["Sifariş", "Marşrut", "Tarix", "Status", "Məbləğ", "Əməliyyat"];
 const GRID = "grid grid-cols-[130fr_316fr_150fr_140fr_130fr_142fr] gap-4";
 
@@ -45,7 +55,12 @@ export default function DashboardPage() {
   const router = useRouter();
   const { lang, setLang } = useI18n();
   const [query, setQuery] = useState("");
-  const [status, setStatus] = useState<"all" | StatusTone>("all");
+  const [status, setStatus] = useState<"all" | OrderStatus>("all");
+  const [period, setPeriod] = useState<"month" | "week" | "today">("month");
+  const [page, setPage] = useState(1);
+  const [orders, setOrders] = useState<Page<Order> | null>(null);
+  const [stats, setStats] = useState<OrderStats | null>(null);
+  const [reload, setReload] = useState(0);
   const [me, setMe] = useState<Client | null>(null);
   const [notify, setNotify] = useState<Notifications>({ sms: true, email: true, promo: false });
   const [addresses, setAddresses] = useState<Address[]>([]);
@@ -99,10 +114,32 @@ export default function DashboardPage() {
   };
 
   const display = me?.name ?? me?.phone ?? "";
-  const rows = useMemo(
-    () => ORDERS.filter((o) => (status === "all" || o.status === status) && `${o.id} ${o.route}`.toLowerCase().includes(query.toLowerCase())),
-    [query, status],
-  );
+
+  // Orders of the signed-in client (GET /orders, filtered on the server; search waits 300 ms after typing).
+  useEffect(() => {
+    if (!me) return;
+    const params = new URLSearchParams({ period, page: String(page), per_page: String(PER_PAGE) });
+    if (status !== "all") params.set("status", status);
+    if (query.trim()) params.set("search", query.trim());
+    const timer = setTimeout(() => {
+      apiGetPage<Order>(`/orders?${params}`, lang).then(setOrders).catch((e) => setError(errorText(e, lang)));
+      apiGet<OrderStats>("/orders/stats", { lang }).then(setStats).catch(() => {});
+    }, query ? 300 : 0);
+    return () => clearTimeout(timer);
+  }, [me, period, status, query, page, reload, lang]);
+  useEffect(() => setPage(1), [period, status, query]);
+
+  const cancelOrder = async (trackingId: string) => {
+    if (!window.confirm(`#${trackingId} sifarişi ləğv edilsin?`)) return;
+    try {
+      await apiPost(`/orders/${trackingId}/cancel`, {}, lang);
+      setReload((n) => n + 1);
+    } catch (e) {
+      setError(errorText(e, lang));
+    }
+  };
+  const rows = orders?.data ?? [];
+  const meta = orders?.meta;
 
   return (
     <div className="mx-auto flex min-h-screen max-w-page flex-col gap-6 p-4 leading-[1.4] lg:flex-row lg:items-start lg:p-6">
@@ -142,8 +179,9 @@ export default function DashboardPage() {
         {/* Metrics 2:21588 */}
         <div className="grid gap-4 md:grid-cols-3 md:items-start">
           {[
-            ["Bu gün", "12", "8 çatdırılıb · 4 aktiv"],
-            ["Bu ay", "248", "Keçən aya nisbətən +18%"],
+            ["Bu gün", String(stats?.today ?? "—"), stats ? `${stats.today_delivered} çatdırılıb · ${stats.today_open} aktiv` : " "],
+            ["Bu ay", String(stats?.month ?? "—"), "sifariş"],
+            // Balance arrives with the payments step.
             ["Şirkət balansı", "320,00 ₼", "Balansı artır  ↗"],
           ].map(([t, v, d]) => (
             <div key={t} className="flex flex-col gap-5 rounded-3xl bg-card p-6">
@@ -162,14 +200,14 @@ export default function DashboardPage() {
               {"⌕  "}<input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Nömrə və ya ünvan axtar" aria-label="Axtar" className="flex-1 bg-transparent outline-none placeholder:text-ink" />
             </label>
             <SelectChevron inset="right-3">
-              <select className={clsx(pill, "w-full appearance-none pr-8")} aria-label="Dövr" defaultValue="month">
+              <select className={clsx(pill, "w-full appearance-none pr-8")} aria-label="Dövr" value={period} onChange={(e) => setPeriod(e.target.value as typeof period)}>
                 <option value="month">Bu ay</option><option value="week">Bu həftə</option><option value="today">Bu gün</option>
               </select>
             </SelectChevron>
             <SelectChevron inset="right-3">
               <select className={clsx(pill, "w-full appearance-none pr-8")} aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value as typeof status)}>
                 <option value="all">Bütün statuslar</option>
-                {(Object.keys(STATUS) as StatusTone[]).map((s) => <option key={s} value={s}>{STATUS[s]}</option>)}
+                {STATUS_FILTER.map(([s, label]) => <option key={s} value={s}>{label}</option>)}
               </select>
             </SelectChevron>
             <button type="button" className={clsx(pill, "whitespace-pre text-left")}>{"İxrac et  ↓"}</button>
@@ -180,19 +218,30 @@ export default function DashboardPage() {
             </div>
             <div className="flex flex-col gap-5">
               {rows.map((o) => (
-                <div role="row" key={o.id} className={clsx(GRID, "items-start py-3 text-[13px] text-ink")}>
-                  <span role="cell" className="font-semibold">{o.id}</span>
-                  <span role="cell">{o.route}</span>
-                  <span role="cell">{o.date}</span>
-                  <span role="cell"><StatusBadge tone={o.status} className="w-full">{STATUS[o.status]}</StatusBadge></span>
-                  <span role="cell" className="font-semibold">{o.amount}</span>
-                  <Link role="cell" href="/order" className="whitespace-pre text-link">{"Təkrarla  ↻"}</Link>
+                <div role="row" key={o.tracking_id} className={clsx(GRID, "items-start py-3 text-[13px] text-ink")}>
+                  <span role="cell" className="font-semibold">#{o.tracking_id}</span>
+                  <span role="cell">{`${short(o.stops[0]?.address)} → ${short(o.stops[o.stops.length - 1]?.address)}`}</span>
+                  <span role="cell">{when(o.created_at)}</span>
+                  <span role="cell"><StatusBadge tone={TONE[o.status.code]} className="w-full">{o.status.label}</StatusBadge></span>
+                  <span role="cell" className="font-semibold">{azn(parseFloat(o.total))}</span>
+                  {o.can_cancel ? (
+                    <button role="cell" type="button" onClick={() => cancelOrder(o.tracking_id)} className="whitespace-pre text-left text-link">{"Ləğv et  ✕"}</button>
+                  ) : (
+                    <Link role="cell" href="/order" className="whitespace-pre text-link">{"Təkrarla  ↻"}</Link>
+                  )}
                 </div>
               ))}
-              {rows.length === 0 && <p className="py-3 text-[13px] text-muted">Heç nə tapılmadı.</p>}
+              {orders && rows.length === 0 && <p className="py-3 text-[13px] text-muted">Heç nə tapılmadı.</p>}
             </div>
           </div>
-          <p className="whitespace-pre text-[13px] font-medium text-muted">{"1–6 / 248 sifariş                                                   ←     1     2     3     →"}</p>
+          {meta && meta.total > 0 && (
+            <p className="flex items-center gap-6 whitespace-pre text-[13px] font-medium text-muted">
+              <span className="flex-1">{`${(meta.page - 1) * meta.per_page + 1}–${Math.min(meta.page * meta.per_page, meta.total)} / ${meta.total} sifariş`}</span>
+              <button type="button" disabled={meta.page <= 1} onClick={() => setPage((p) => p - 1)} aria-label="Əvvəlki səhifə" className="disabled:opacity-40">←</button>
+              <span>{`${meta.page} / ${meta.last_page}`}</span>
+              <button type="button" disabled={meta.page >= meta.last_page} onClick={() => setPage((p) => p + 1)} aria-label="Növbəti səhifə" className="disabled:opacity-40">→</button>
+            </p>
+          )}
         </section>
 
         <div className="grid items-start gap-6 md:grid-cols-2">

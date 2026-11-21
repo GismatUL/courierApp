@@ -5,6 +5,7 @@ namespace App\Modules\Pricing\Services;
 use App\Modules\Clients\Models\ClientAccount;
 use App\Modules\Pricing\Enums\PromoType;
 use App\Modules\Pricing\Models\PromoCode;
+use Illuminate\Validation\ValidationException;
 
 /** Whether a promo code applies to an order, and how much it takes off. */
 class PromoCodes
@@ -34,6 +35,23 @@ class PromoCodes
         }
 
         return [$promo, null];
+    }
+
+    /**
+     * Records one use when an order is placed (call inside the order's transaction). The code row is locked
+     * and the limits are checked again, so two orders at once cannot both take the last use.
+     */
+    public function redeem(PromoCode $promo, ClientAccount $client, int $orderId, float $discount): void
+    {
+        $locked = PromoCode::query()->lockForUpdate()->findOrFail($promo->id);
+        [$valid, $error] = $this->check($locked->code, PHP_FLOAT_MAX, $client);
+
+        if ($valid === null) {
+            throw ValidationException::withMessages(['promo' => $error]);
+        }
+
+        $locked->increment('used_count');
+        $locked->redemptions()->create(['client_account_id' => $client->id, 'order_id' => $orderId, 'discount' => $discount]);
     }
 
     public function discount(PromoCode $promo, float $subtotal): float
