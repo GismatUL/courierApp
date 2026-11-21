@@ -88,6 +88,27 @@ export type Address = {
   entrance: string | null; floor: string | null; apartment: string | null; contact_name: string | null; contact_phone: string | null; note: string | null;
 };
 
+/** POST /quote — the server is the only place prices are calculated. Money comes as "14.20" strings. */
+export type QuoteInput = {
+  vehicle: "foot" | "moto" | "car" | "truck";
+  mode: "fast" | "scheduled";
+  stops: { address: string }[];
+  weight: number;
+  extras?: { door_to_door?: boolean; loaders?: number; thermal_bag?: boolean; sms?: boolean };
+  declared_value?: number;
+  promo?: string;
+};
+export type Quote = {
+  vehicle: string; distance_km: number; total: string; currency: "AZN";
+  lines: { code: string; label: string; amount: string }[];
+  promo: { code: string; applied: boolean; message: string | null } | null;
+};
+export type Tariffs = {
+  vehicles: { vehicle: QuoteInput["vehicle"]; label: string; base: string; per_km: string; per_stop: string; per_wait_min: string; per_kg: string; free_kg: string; max_kg: string }[];
+  extras: { code: string; label: string; price: string }[];
+  rules: { scheduled_discount_pct: number; insurance_included_value: string; insurance_rate_pct: number };
+};
+
 /** What the SMS screen (/login/verify) confirms; kept in this tab's sessionStorage, never in the URL. */
 export type SmsFlow = { flow: "login" | "courier"; phone: string; type?: AccountType; resendAfter?: number };
 export function saveSmsFlow(f: SmsFlow) {

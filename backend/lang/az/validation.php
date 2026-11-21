@@ -66,5 +66,10 @@ return [
         'contact_name' => 'Əlaqə şəxsi',
         'contact_phone' => 'Əlaqə telefonu',
         'note' => 'Qeyd',
+        'mode' => 'Çatdırılma rejimi',
+        'weight' => 'Çəki',
+        'declared_value' => 'Bəyan edilmiş dəyər',
+        'extras' => 'Əlavə xidmətlər',
+        'promo' => 'Promokod',
     ],
 ];

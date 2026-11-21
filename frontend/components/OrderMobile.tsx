@@ -21,6 +21,8 @@ export interface OrderMobileProps {
   extras: Extras; toggleExtra: (k: keyof Extras) => void;
   payment: "cash" | "card" | "balance"; setPayment: (p: "cash" | "card" | "balance") => void;
   promo: string; setPromo: (s: string) => void; applyPromo: () => void;
+  /** Result of the last promo check, and a quote failure (from POST /api/v1/quote). */
+  promoNote?: string; quoteError?: string;
   km: number; lines: { label: string; amount: number }[]; total: number; from: string; to: string;
   onSubmit: () => void;
 }
@@ -157,6 +159,7 @@ export function OrderMobile(p: OrderMobileProps) {
             <p className="text-[13px] text-muted">Bank kartı / Şirkət balansı</p>
             <BoxField label="Promokod" normalCase><input className={input} value={p.promo} onChange={(e) => p.setPromo(e.target.value)} placeholder="Kodu daxil edin" /></BoxField>
             <button type="button" onClick={p.applyPromo} className={btn("soft", "lg", "w-full")}>Promokodu tətbiq et</button>
+            {p.promoNote && <p role="status" className="text-[13px] font-semibold text-muted">{p.promoNote}</p>}
           </Card>
 
           {/* Route preview 2:23014 */}
@@ -182,6 +185,7 @@ export function OrderMobile(p: OrderMobileProps) {
             <span className="w-[170px] text-[21px] font-semibold">Cəmi</span>
             <span className="flex-1 text-right text-[28px] font-bold">{azn(p.total)}</span>
           </div>
+          {p.quoteError && <p role="alert" className="text-sm font-semibold text-brand-500">{p.quoteError}</p>}
           <button type="submit" className={btn("accent", "lg", "w-full whitespace-pre")}>{`Sifariş et · ${azn(p.total)}  →`}</button>
           <p className="text-[11px] text-muted">Təsdiqləməklə xidmət şərtləri ilə razılaşırsınız.</p>
         </div>

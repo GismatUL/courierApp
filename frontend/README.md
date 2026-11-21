@@ -31,14 +31,16 @@ Dark mode (Figma frame 14 colors): the ☾/☀ toggle in the header switches it 
 - Courier sign-up: cities ← `GET /cities`, form → `POST /courier-applications` (sends an SMS code), then `/login/verify` confirms the phone (`/courier-applications/verify`, `/resend`).
 - Login: phone + password → `POST /auth/login`; "SMS kodu ilə" / "Şifrəni unutmusunuz?" → `POST /auth/otp`, then `/login/verify` → `POST /auth/otp/verify` (signs in, or creates the account with the chosen Fərdi/Biznes type). The "Kuryer" tab only points couriers to the app. The SMS screen reads its flow from `sessionStorage` (`saveSmsFlow`).
 - Dashboard: `GET /me` (signed out → `/login`), saved addresses (`/addresses`), notification settings (`PUT /me/notifications`), sign-out. Orders, metrics, balance, API keys and team are still placeholders.
+- Prices: only the API calculates them. The calculator and the order page call `POST /quote` (`lib/quote.ts` `useQuote`, debounced 300 ms; empty addresses are quoted as the design's sample route); promo codes are checked there and the reason is shown when one does not apply. `/pricing` reads `GET /tariffs` (falls back to `VEHICLES` in `lib/pricing.ts`, which otherwise only holds labels, capacities and max weight).
 
-Leads, applications, cities, FAQ and website accounts are managed in the admin under **Sayt**. In development SMS codes are written to `backend/storage/logs/laravel.log`.
+Leads, applications, cities, FAQ, website accounts, tariffs and promo codes are managed in the admin under **Sayt**. In development SMS codes are written to `backend/storage/logs/laravel.log`.
 
 ## Where to plug in the backend
-- `lib/pricing.ts` — price formula + `estimateKm` (placeholder; replace with Google/Yandex/OSRM distance).
+- Distance: the API's placeholder `DistanceProvider` (backend `Pricing` module) still estimates km from the address strings; bind a Google/Yandex/OSRM implementation there.
+- The extras' price tags on the order page (`EXTRAS` in `app/(site)/order/page.tsx`) are still design copy; the charged amounts come from the quote.
 - `lib/data.ts` — FAQ fallback copy; `lib/regions.ts` — city picker list (move to `GET /cities` with the order flow).
 - `components/BakuMap.tsx` is the schematic Figma map; swap for Google Maps / Mapbox / Leaflet.
 - `app/(site)/tracking/page.tsx` — simulated ETA countdown; replace with WebSocket/polling (e.g. Laravel Reverb / Pusher).
-- Still on local state only: the order form and the dashboard orders/filters (see above for what is wired). The city picker still uses `lib/regions.ts`.
+- Still on local state only: placing the order and the dashboard orders/filters (see above for what is wired). The city picker still uses `lib/regions.ts`.
 
 Brand: **Kuryer.net** (domain `kuryer.net`). Prices, metrics, partner names, legal details (company name, VÖEN) and the promo `[CODE]` are still placeholders.

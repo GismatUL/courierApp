@@ -1,0 +1,10 @@
+<?php
+
+use App\Modules\Pricing\Http\Controllers\PricingController;
+use Illuminate\Support\Facades\Route;
+
+// Loaded by PricingServiceProvider under /api/v1, name "api.", "api" middleware.
+
+Route::get('/tariffs', [PricingController::class, 'tariffs'])->name('tariffs.index');
+// The calculator re-quotes as the visitor types (debounced), so the default API limit applies.
+Route::post('/quote', [PricingController::class, 'quote'])->name('quote');

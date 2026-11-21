@@ -1,5 +1,7 @@
 "use client";
+import { useEffect, useState } from "react";
 import { FaqSign, faqSummary } from "@/components/Faq";
+import { apiGet, type Tariffs } from "@/lib/api";
 import clsx from "clsx";
 import { Band } from "@/components/sections";
 import { LinkButton, Chevron } from "@/components/ui";
@@ -15,8 +17,21 @@ const FAQ = [
   ["Daimi biznes müştərilərinə endirim varmı?", "Bəli. Ayda 30 çatdırılmadan başlayaraq biznesinizə özəl tariflər təklif edirik."],
 ];
 
+type Card = { key: Vehicle; label: string; capacity: string; base: number; perKm: number; perStop: number; perWaitMin: number; perKg: number };
+const FALLBACK: Card[] = (Object.keys(VEHICLES) as Vehicle[]).map((key) => ({ key, ...VEHICLES[key] }));
+
 export default function PricingPage() {
-  const { city, setCity } = useI18n();
+  const { city, setCity, lang } = useI18n();
+  // Tariffs edited in the admin (GET /tariffs); the bundled copy shows until they load or if the API is down.
+  const [cards, setCards] = useState<Card[]>(FALLBACK);
+  useEffect(() => {
+    apiGet<Tariffs>("/tariffs", { lang })
+      .then((t) => setCards(t.vehicles.map((v) => ({
+        key: v.vehicle, label: VEHICLES[v.vehicle].label, capacity: VEHICLES[v.vehicle].capacity,
+        base: +v.base, perKm: +v.per_km, perStop: +v.per_stop, perWaitMin: +v.per_wait_min, perKg: +v.per_kg,
+      }))))
+      .catch(() => {});
+  }, [lang]);
   return (
     <>
       {/* Pricing hero 2:20263 */}
@@ -37,11 +52,10 @@ export default function PricingPage() {
       {/* Tariff cards 2:20264 */}
       <Band className="py-16 leading-[1.4]">
         <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4 md:items-start">
-          {(Object.keys(VEHICLES) as Vehicle[]).map((k) => {
-            const v = VEHICLES[k];
-            const featured = k === "car";
+          {cards.map((v) => {
+            const featured = v.key === "car";
             return (
-              <div key={k} className={clsx("flex flex-col gap-5 rounded-3xl p-7", featured ? "bg-brand-surface" : "bg-surface")}>
+              <div key={v.key} className={clsx("flex flex-col gap-5 rounded-3xl p-7", featured ? "bg-brand-surface" : "bg-surface")}>
                 <h2 className="text-[27px] font-bold text-ink">{v.label}</h2>
                 <p className="text-sm font-medium text-muted">{v.capacity}</p>
                 <p className="text-[46px] font-bold text-link">{azn(v.base)}</p>

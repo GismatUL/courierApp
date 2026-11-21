@@ -7,7 +7,9 @@ import { BoxField } from "@/components/PriceCalculator";
 import { BakuMap } from "@/components/BakuMap";
 import { OrderMobile } from "@/components/OrderMobile";
 import { Container, FigmaIcon, btn } from "@/components/ui";
-import { calcPrice, estimateKm, azn, num, VEHICLES, type Vehicle } from "@/lib/pricing";
+import { azn, num, VEHICLES, type Vehicle } from "@/lib/pricing";
+import { amount, useQuote } from "@/lib/quote";
+import { useI18n } from "@/lib/i18n";
 
 /* Figma frame "02 · Sifariş yarat" (2:20231). Sample values from the design are used as placeholders. */
 
@@ -93,13 +95,18 @@ export default function OrderPage() {
   const [appliedPromo, setAppliedPromo] = useState("");
   const [placed, setPlaced] = useState(false);
 
-  const km = useMemo(() => {
-    let k = 0;
-    for (let i = 1; i < points.length; i++) k += estimateKm(points[i - 1].address, points[i].address);
-    return k || SAMPLE_KM;
-  }, [points]);
+  // Priced by the API; until addresses are typed the design's sample route is quoted.
+  const { lang } = useI18n();
   const declaredValue = parseFloat(declared.replace(",", ".")) || 100;
-  const price = calcPrice({ vehicle, km, stops: points.length - 1, weightKg: weight, scheduled: mode === "scheduled", extras, declaredValue, promo: appliedPromo });
+  const quoteInput = useMemo(() => ({
+    vehicle, mode, weight, declared_value: declaredValue, promo: appliedPromo || undefined,
+    stops: points.map((p, i) => ({ address: p.address.trim() || SAMPLE[Math.min(i, 1)].address })),
+    extras: { door_to_door: extras.doorToDoor, loaders: extras.loaders, thermal_bag: extras.thermalBag, sms: extras.sms },
+  }), [vehicle, mode, weight, declaredValue, appliedPromo, points, extras]);
+  const { quote, error: quoteError } = useQuote(quoteInput, lang);
+  const km = quote?.distance_km ?? SAMPLE_KM;
+  const price = { lines: (quote?.lines ?? []).map((l) => ({ label: l.label, amount: amount(l.amount) })), total: amount(quote?.total) };
+  const promoNote = quote?.promo ? (quote.promo.applied ? "Promokod tətbiq edildi." : (quote.promo.message ?? "")) : "";
   const update = (i: number, p: Partial<Point>) => setPoints((ps) => ps.map((x, j) => (j === i ? { ...x, ...p } : x)));
   const maxKg = VEHICLES[vehicle].maxKg;
   const from = points[0].address.split(",")[0] || SAMPLE[0].short;
@@ -127,7 +134,7 @@ export default function OrderPage() {
       what={what} setWhat={setWhat} declared={declared} setDeclared={setDeclared}
       extras={extras} toggleExtra={(k) => setExtras((e) => (k === "loaders" ? { ...e, loaders: e.loaders ? 0 : 1 } : { ...e, [k]: !e[k] }))}
       payment={payment} setPayment={setPayment}
-      promo={promo} setPromo={setPromo} applyPromo={() => setAppliedPromo(promo)}
+      promo={promo} setPromo={setPromo} applyPromo={() => setAppliedPromo(promo)} promoNote={promoNote} quoteError={quoteError}
       km={km} lines={price.lines} total={price.total} from={from} to={to}
       onSubmit={() => setPlaced(true)}
     />
@@ -260,6 +267,7 @@ export default function OrderPage() {
                 <BoxField label="Promokod" normalCase><input className={input} value={promo} onChange={(e) => setPromo(e.target.value)} placeholder="Promokodu daxil edin" /></BoxField>
                 <button type="button" onClick={() => setAppliedPromo(promo)} className={btn("soft", "lg", "self-start")}>Tətbiq et</button>
               </div>
+              {promoNote && <p role="status" className={clsx("-mt-3 text-[13px] font-semibold", quote?.promo?.applied ? "text-emerald-600" : "text-brand-500")}>{promoNote}</p>}
               <p className="text-[13px] text-muted">Sifariş verərək istifadə şərtləri və məxfilik siyasəti ilə razılaşırsınız.</p>
             </StepCard>
           </div>
@@ -289,6 +297,7 @@ export default function OrderPage() {
                 <span className="w-[110px] text-right">{azn(price.total)}</span>
               </div>
               <p className="text-[42px] font-bold text-ink">{azn(price.total)}</p>
+              {quoteError && <p role="alert" className="-mt-2 text-sm font-semibold text-brand-500">{quoteError}</p>}
               <button type="submit" className={btn("accent", "lg", "w-full whitespace-pre")}>{`Sifariş et · ${azn(price.total)}  →`}</button>
               <p className="text-xs text-muted">Qiymət ünvan və xidmətlərə görə yenilənir.<br />Nümunə hesablama.</p>
             </div>
