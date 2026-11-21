@@ -5,24 +5,48 @@ import clsx from "clsx";
 import { AuthLayout, authInput } from "@/components/AuthPanel";
 import { BoxField } from "@/components/PriceCalculator";
 import { btn } from "@/components/ui";
+import { apiPost, errorText, saveSmsFlow, type AccountType } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
 
 /* Figma frame "09 · Telefonla giriş" (2:20268), workspace 2:20270 — updated in the Figma Make code layer (7:988):
    phone + password sign-in, "Şifrəni unutmusunuz?", and SMS sign-in as the fallback link. */
 
 const TYPES = ["Fərdi", "Biznes", "Kuryer"] as const;
+/** Account type for a number that signs up by SMS; couriers sign in in the courier app, not here. */
+const ACCOUNT: Record<(typeof TYPES)[number], AccountType | null> = { Fərdi: "individual", Biznes: "business", Kuryer: null };
+const COURIER_NOTE = "Kuryerlər kuryer tətbiqindən daxil olur. Hələ kuryer deyilsiniz? «Kuryer ol» səhifəsindən qeydiyyatdan keçin.";
 /** Updated inputs: 8px label gap, blue focus border with a soft 3px ring. */
 const field = "!gap-2 transition-colors focus-within:shadow-[0_0_0_3px_rgba(199,33,39,0.12)]";
 
 export default function LoginPage() {
   const router = useRouter();
+  const { lang } = useI18n();
   const [type, setType] = useState<(typeof TYPES)[number]>("Fərdi");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
 
-  // The phone number is kept in this tab's session only (never in the URL) so the SMS screen can show it.
+  const run = async (action: () => Promise<void>) => {
+    setError("");
+    if (ACCOUNT[type] === null) return setError(COURIER_NOTE);
+    setBusy(true);
+    try {
+      await action();
+    } catch (e) {
+      setError(errorText(e, lang));
+      setBusy(false);
+    }
+  };
+
+  // Sends the SMS code, then the SMS screen confirms it (sign-in, or sign-up for a new number).
   const goToSms = () => {
-    try { sessionStorage.setItem("phone", phone); } catch {}
-    router.push("/login/verify");
+    if (!phone.trim()) return setError("Əvvəlcə telefon nömrənizi yazın.");
+    run(async () => {
+      const sent = await apiPost<{ resend_after: number }>("/auth/otp", { phone }, lang);
+      saveSmsFlow({ flow: "login", phone, type: ACCOUNT[type] ?? undefined, resendAfter: sent.resend_after });
+      router.push("/login/verify");
+    });
   };
 
   return (
@@ -31,8 +55,10 @@ export default function LoginPage() {
         className="contents"
         onSubmit={(e) => {
           e.preventDefault();
-          // No auth backend yet: a filled phone + password signs in to the demo dashboard.
-          router.push("/dashboard");
+          run(async () => {
+            await apiPost("/auth/login", { phone, password }, lang);
+            router.push("/dashboard");
+          });
         }}
       >
         <h2 className="text-[34px] font-bold text-ink">Xoş gəlmisiniz.</h2>
@@ -68,7 +94,8 @@ export default function LoginPage() {
         <div className="-mt-3 flex justify-end">
           <button type="button" onClick={goToSms} className="text-[13px] font-medium text-link hover:underline">Şifrəni unutmusunuz?</button>
         </div>
-        <button type="submit" className={btn("accent", "lg", "w-full whitespace-pre")}>{"Hesaba daxil ol  →"}</button>
+        <button type="submit" disabled={busy} aria-busy={busy} className={btn("accent", "lg", "w-full whitespace-pre")}>{"Hesaba daxil ol  →"}</button>
+        {error && <p role="alert" className="-mt-2 text-sm font-semibold text-brand-500">{error}</p>}
         <p className="text-[13px] text-muted">Davam etməklə istifadə şərtləri və məxfilik siyasəti ilə razılaşırsınız.</p>
         <button type="button" onClick={goToSms} className="text-left text-sm font-medium text-link hover:underline">
           Şifrə ilə daxil ola bilmirsiniz? SMS kodu ilə daxil olun →

@@ -28,15 +28,17 @@ Dark mode (Figma frame 14 colors): the ☾/☀ toggle in the header switches it 
 `lib/api.ts` talks to the Laravel API in `backend/` (`NEXT_PUBLIC_API_URL`, default `http://localhost:8010/api/v1`; see `.env.example`). Wired so far:
 - Homepage FAQ ← `GET /faq` (re-rendered every 5 min; falls back to `lib/data.ts` when the API is down).
 - Business lead form (`LeadForm`) → `POST /business-leads`.
-- Courier sign-up: cities ← `GET /cities`, form → `POST /courier-applications`.
+- Courier sign-up: cities ← `GET /cities`, form → `POST /courier-applications` (sends an SMS code), then `/login/verify` confirms the phone (`/courier-applications/verify`, `/resend`).
+- Login: phone + password → `POST /auth/login`; "SMS kodu ilə" / "Şifrəni unutmusunuz?" → `POST /auth/otp`, then `/login/verify` → `POST /auth/otp/verify` (signs in, or creates the account with the chosen Fərdi/Biznes type). The "Kuryer" tab only points couriers to the app. The SMS screen reads its flow from `sessionStorage` (`saveSmsFlow`).
+- Dashboard: `GET /me` (signed out → `/login`), saved addresses (`/addresses`), notification settings (`PUT /me/notifications`), sign-out. Orders, metrics, balance, API keys and team are still placeholders.
 
-Both are managed in the admin under **Sayt**.
+Leads, applications, cities, FAQ and website accounts are managed in the admin under **Sayt**. In development SMS codes are written to `backend/storage/logs/laravel.log`.
 
 ## Where to plug in the backend
 - `lib/pricing.ts` — price formula + `estimateKm` (placeholder; replace with Google/Yandex/OSRM distance).
 - `lib/data.ts` — FAQ fallback copy; `lib/regions.ts` — city picker list (move to `GET /cities` with the order flow).
 - `components/BakuMap.tsx` is the schematic Figma map; swap for Google Maps / Mapbox / Leaflet.
 - `app/(site)/tracking/page.tsx` — simulated ETA countdown; replace with WebSocket/polling (e.g. Laravel Reverb / Pusher).
-- Forms still on local state only: login/OTP, order, dashboard filters (lead and courier sign-up are wired, see above). The city picker still uses `lib/regions.ts`.
+- Still on local state only: the order form and the dashboard orders/filters (see above for what is wired). The city picker still uses `lib/regions.ts`.
 
 Brand: **Kuryer.net** (domain `kuryer.net`). Prices, metrics, partner names, legal details (company name, VÖEN) and the promo `[CODE]` are still placeholders.

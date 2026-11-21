@@ -13,11 +13,11 @@ return [
     'stateful' => array_values(array_filter(array_map('trim', explode(',', (string) env('SANCTUM_STATEFUL_DOMAINS', 'localhost:3000'))))),
 
     /*
-     * Session guards Sanctum checks for those requests. Deliberately empty until the website's own
-     * "client" guard exists: the admin panel's "web" session must never authenticate API routes
-     * (cookies are not port-scoped, so localhost:3000 also sends the admin's cookie for :8010).
+     * Session guard Sanctum checks for those requests: only the website's own "client" guard. The admin
+     * panel's "web" session must never authenticate API routes (cookies are not port-scoped, so
+     * localhost:3000 also sends the admin's cookie for :8010).
      */
-    'guard' => [],
+    'guard' => ['client'],
 
     'expiration' => null,
 

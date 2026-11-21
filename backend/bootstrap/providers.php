@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Access\AccessServiceProvider;
+use App\Modules\Clients\ClientsServiceProvider;
 use App\Modules\Couriers\CouriersServiceProvider;
 use App\Modules\Merchants\MerchantsServiceProvider;
 use App\Modules\Network\NetworkServiceProvider;
@@ -22,5 +23,6 @@ return [
     ParcelsServiceProvider::class,
     WarehouseServiceProvider::class,
     SettingsServiceProvider::class,
+    ClientsServiceProvider::class,
     WebsiteServiceProvider::class,
 ];

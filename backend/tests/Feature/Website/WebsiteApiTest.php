@@ -7,7 +7,9 @@ use App\Modules\Website\Models\BusinessLead;
 use App\Modules\Website\Models\City;
 use App\Modules\Website\Models\CourierApplication;
 use App\Modules\Website\Models\Faq;
+use App\Shared\Sms\SmsGateway;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\FakeSmsGateway;
 use Tests\TestCase;
 
 class WebsiteApiTest extends TestCase
@@ -101,6 +103,45 @@ class WebsiteApiTest extends TestCase
         $this->assertSame('+994557654321', $application->phone);
         $this->assertSame('Gəncə', $application->city->name);
         $this->assertSame('moto', $application->vehicle->value);
+    }
+
+    public function test_courier_applicant_confirms_the_phone_by_sms(): void
+    {
+        $this->app->instance(SmsGateway::class, $sms = new FakeSmsGateway);
+
+        $this->postJson('/api/v1/courier-applications', $this->application())
+            ->assertCreated()
+            ->assertJsonPath('data.resend_after', 45);
+        $code = $sms->codeFor('+994557654321');
+
+        $this->postJson('/api/v1/courier-applications/verify', ['phone' => '+994557654321', 'code' => $code === '000000' ? '111111' : '000000'])
+            ->assertJsonValidationErrors('code');
+        $this->postJson('/api/v1/courier-applications/verify', ['phone' => '055 765 43 21', 'code' => $code])
+            ->assertOk()
+            ->assertExactJson(['data' => ['verified' => true]]);
+
+        $this->assertNotNull(CourierApplication::sole()->phone_verified_at);
+        // A courier code does not sign anybody in to the website.
+        $this->postJson('/api/v1/auth/otp/verify', ['phone' => '+994557654321', 'code' => $code])->assertUnprocessable();
+        $this->assertGuest('client');
+    }
+
+    public function test_courier_codes_go_only_to_recent_unconfirmed_applicants(): void
+    {
+        $this->app->instance(SmsGateway::class, $sms = new FakeSmsGateway);
+
+        $this->postJson('/api/v1/courier-applications/resend', ['phone' => '+994701112233'])->assertStatus(202);
+        $this->assertSame(0, $sms->countFor('+994701112233'));
+
+        $this->postJson('/api/v1/courier-applications', $this->application())->assertCreated();
+        $this->travel(46)->seconds();
+        $this->postJson('/api/v1/courier-applications/resend', ['phone' => '+994557654321'])->assertStatus(202);
+        $this->assertSame(2, $sms->countFor('+994557654321'));
+
+        $this->postJson('/api/v1/courier-applications/verify', ['phone' => '+994557654321', 'code' => $sms->codeFor('+994557654321')])->assertOk();
+        $this->travel(46)->seconds();
+        $this->postJson('/api/v1/courier-applications/resend', ['phone' => '+994557654321'])->assertStatus(202);
+        $this->assertSame(2, $sms->countFor('+994557654321'));
     }
 
     public function test_courier_application_needs_an_active_city_and_both_confirmations(): void

@@ -33,13 +33,18 @@ async function parse<T>(res: Response, lang: Lang): Promise<T> {
   return body?.data as T;
 }
 
-/** GET a public resource. On the server it is cached for `revalidate` seconds (Next fetch cache). */
+/** GET. On the server a public resource is cached for `revalidate` seconds (Next fetch cache); in the browser it carries the session cookie. */
 export async function apiGet<T>(path: string, { lang = "az", revalidate = 300 }: { lang?: Lang; revalidate?: number } = {}): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`, {
-    headers: { Accept: "application/json", "Accept-Language": lang },
-    credentials: "include",
-    next: { revalidate },
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      headers: { Accept: "application/json", "Accept-Language": lang },
+      credentials: "include",
+      next: { revalidate },
+    });
+  } catch {
+    throw new ApiError(GENERIC[lang], 0);
+  }
   return parse<T>(res, lang);
 }
 
@@ -48,15 +53,18 @@ function xsrfToken(): string {
   return match ? decodeURIComponent(match[1]) : "";
 }
 
-/** POST from the browser with the session cookie and CSRF token. Throws ApiError (message is user-facing). */
-export async function apiPost<T>(path: string, body: unknown, lang: Lang = "az"): Promise<T> {
+/**
+ * State-changing request from the browser with the session cookie and CSRF token (fetched once; every API
+ * response refreshes the XSRF-TOKEN cookie). Throws ApiError with a user-facing message; 204 resolves to undefined.
+ */
+export async function apiSend<T = void>(method: "POST" | "PUT" | "PATCH" | "DELETE", path: string, body?: unknown, lang: Lang = "az"): Promise<T> {
   try {
-    await fetch(`${API_ORIGIN}/sanctum/csrf-cookie`, { credentials: "include" });
+    if (!xsrfToken()) await fetch(`${API_ORIGIN}/sanctum/csrf-cookie`, { credentials: "include" });
     const res = await fetch(`${API_URL}${path}`, {
-      method: "POST",
+      method,
       credentials: "include",
       headers: { Accept: "application/json", "Content-Type": "application/json", "Accept-Language": lang, "X-XSRF-TOKEN": xsrfToken() },
-      body: JSON.stringify(body),
+      body: body === undefined ? undefined : JSON.stringify(body),
     });
     return await parse<T>(res, lang);
   } catch (e) {
@@ -64,9 +72,27 @@ export async function apiPost<T>(path: string, body: unknown, lang: Lang = "az")
   }
 }
 
+export const apiPost = <T = void>(path: string, body: unknown, lang: Lang = "az") => apiSend<T>("POST", path, body, lang);
+
 /** First validation message, or the general one. */
 export const errorText = (e: unknown, lang: Lang = "az") =>
   e instanceof ApiError ? (Object.values(e.errors)[0]?.[0] ?? e.message) : GENERIC[lang];
 
 export type City = { id: number; name: string; region: string; popular: boolean };
 export type FaqItem = { id: number; question: string; question_short: string | null; answer: string; answer_short: string | null };
+export type AccountType = "individual" | "business";
+export type Notifications = { sms: boolean; email: boolean; promo: boolean };
+export type Client = { id: number; type: AccountType; name: string | null; phone: string; email: string | null; has_password: boolean; notifications: Notifications; created_at: string };
+export type Address = {
+  id: number; label: string | null; address: string; latitude: number | null; longitude: number | null;
+  entrance: string | null; floor: string | null; apartment: string | null; contact_name: string | null; contact_phone: string | null; note: string | null;
+};
+
+/** What the SMS screen (/login/verify) confirms; kept in this tab's sessionStorage, never in the URL. */
+export type SmsFlow = { flow: "login" | "courier"; phone: string; type?: AccountType; resendAfter?: number };
+export function saveSmsFlow(f: SmsFlow) {
+  try { sessionStorage.setItem("sms-flow", JSON.stringify(f)); } catch {}
+}
+export function readSmsFlow(): SmsFlow | null {
+  try { return JSON.parse(sessionStorage.getItem("sms-flow") ?? "null"); } catch { return null; }
+}

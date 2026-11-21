@@ -35,6 +35,7 @@ return [
         ]],
 
         ['label' => 'Sayt', 'icon' => 'globe', 'items' => [
+            ['label' => 'Müştəri hesabları', 'route' => 'admin.client-accounts.index', 'permission' => 'client_account_read'],
             ['label' => 'Biznes müraciətləri', 'route' => 'admin.business-leads.index', 'permission' => 'business_lead_read'],
             ['label' => 'Kuryer müraciətləri', 'route' => 'admin.courier-applications.index', 'permission' => 'courier_application_read'],
             ['label' => 'Şəhərlər', 'route' => 'admin.website.cities', 'permission' => 'website_content_read'],

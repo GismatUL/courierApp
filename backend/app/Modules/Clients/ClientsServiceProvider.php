@@ -1,0 +1,41 @@
+<?php
+
+namespace App\Modules\Clients;
+
+use App\Shared\Providers\ModuleServiceProvider;
+use App\Shared\Sms\LogSmsGateway;
+use App\Shared\Sms\SmsGateway;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
+
+/** Website accounts (guard "client"): SMS / password sign-in, profile, saved addresses, admin list. */
+class ClientsServiceProvider extends ModuleServiceProvider
+{
+    protected function module(): string
+    {
+        return 'Clients';
+    }
+
+    public function register(): void
+    {
+        parent::register();
+        // No SMS provider chosen yet: codes go to the log (storage/logs) until a real gateway is bound.
+        $this->app->bindIf(SmsGateway::class, LogSmsGateway::class);
+    }
+
+    public function boot(): void
+    {
+        parent::boot();
+
+        // Per address, on top of the per-number limits in OneTimeCodes and ClientAuth.
+        RateLimiter::for('client-otp', fn (Request $request) => [
+            Limit::perMinute(3)->by('min:'.$request->ip()),
+            Limit::perHour(15)->by('hour:'.$request->ip()),
+        ]);
+        RateLimiter::for('client-auth', fn (Request $request) => [
+            Limit::perMinute(10)->by('min:'.$request->ip()),
+            Limit::perHour(60)->by('hour:'.$request->ip()),
+        ]);
+    }
+}

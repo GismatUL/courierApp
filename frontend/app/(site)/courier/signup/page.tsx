@@ -5,7 +5,7 @@ import Link from "next/link";
 import { AuthLayout } from "@/components/AuthPanel";
 import { BoxField } from "@/components/PriceCalculator";
 import { btn, SelectChevron } from "@/components/ui";
-import { apiGet, apiPost, errorText, type City } from "@/lib/api";
+import { apiGet, apiPost, errorText, saveSmsFlow, type City } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 
 /* Figma frame "07 · Kuryer qeydiyyatı" (2:20257), workspace 2:20259. Step 2 is the SMS screen (frame 10). */
@@ -35,11 +35,12 @@ export default function CourierSignup() {
     setBusy(true);
     setError("");
     try {
-      await apiPost("/courier-applications", {
+      // The API sends the SMS code with the application; step 2 (frame 10) confirms it.
+      const sent = await apiPost<{ resend_after: number }>("/courier-applications", {
         name: f.get("name"), phone: f.get("phone"), city_id: Number(f.get("city_id")), vehicle: f.get("vehicle"),
         adult: f.get("adult") === "on", consent: f.get("consent") === "on",
       }, lang);
-      try { sessionStorage.setItem("phone", String(f.get("phone") ?? "")); } catch {}
+      saveSmsFlow({ flow: "courier", phone: String(f.get("phone") ?? ""), resendAfter: sent.resend_after });
       router.push("/login/verify");
     } catch (err) {
       setError(errorText(err, lang));

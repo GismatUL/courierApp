@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Access\Models\User;
+use App\Modules\Clients\Models\ClientAccount;
 
 return [
 
@@ -42,6 +43,12 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+        // Website accounts (frontend/), used by Sanctum for /api/v1; never the admin panel.
+        'client' => [
+            'driver' => 'session',
+            'provider' => 'clients',
+        ],
     ],
 
     /*
@@ -65,6 +72,11 @@ return [
         'users' => [
             'driver' => 'eloquent',
             'model' => env('AUTH_MODEL', User::class),
+        ],
+
+        'clients' => [
+            'driver' => 'eloquent',
+            'model' => ClientAccount::class,
         ],
 
         // 'users' => [

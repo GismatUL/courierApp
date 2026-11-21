@@ -38,7 +38,10 @@
             <tr wire:key="application-{{ $application->id }}" class="hover:bg-surface/50">
                 <td class="whitespace-nowrap px-4 py-3 text-muted">{{ $application->created_at->timezone('Asia/Baku')->format('d.m.Y H:i') }}</td>
                 <td class="px-4 py-3 font-semibold">{{ $application->name }}</td>
-                <td class="whitespace-nowrap px-4 py-3"><a href="tel:{{ $application->phone }}" class="text-brand hover:underline">{{ $application->phone }}</a></td>
+                <td class="whitespace-nowrap px-4 py-3">
+                    <a href="tel:{{ $application->phone }}" class="text-brand hover:underline">{{ $application->phone }}</a>
+                    <p class="text-xs {{ $application->phone_verified_at ? 'text-emerald-700' : 'text-muted' }}">{{ $application->phone_verified_at ? 'SMS ilə təsdiqlənib' : 'Təsdiqlənməyib' }}</p>
+                </td>
                 <td class="px-4 py-3">{{ $application->city->name }}</td>
                 <td class="px-4 py-3">{{ $application->vehicle->label() }}</td>
                 <td class="px-4 py-3">

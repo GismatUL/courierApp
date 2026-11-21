@@ -6,6 +6,7 @@ use App\Modules\Access\Models\User;
 use App\Modules\Website\Enums\InquiryStatus;
 use App\Modules\Website\Enums\Vehicle;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -17,7 +18,13 @@ class CourierApplication extends Model
 
     protected function casts(): array
     {
-        return ['vehicle' => Vehicle::class, 'status' => InquiryStatus::class];
+        return ['vehicle' => Vehicle::class, 'status' => InquiryStatus::class, 'phone_verified_at' => 'datetime'];
+    }
+
+    /** The newest application of this number from the last day whose phone is not confirmed yet. */
+    public function scopeAwaitingVerification(Builder $query, string $phone): Builder
+    {
+        return $query->where('phone', $phone)->whereNull('phone_verified_at')->where('created_at', '>', now()->subDay())->latest('id');
     }
 
     public function city(): BelongsTo
