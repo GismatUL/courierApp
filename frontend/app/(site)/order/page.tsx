@@ -30,7 +30,7 @@ const EXTRAS = [
 ] as const;
 const PAYMENTS = [["cash", "Nağd"], ["card", "Bank kartı"], ["balance", "Balans"]] as const;
 
-const input = "w-full bg-transparent text-[15px] font-semibold text-ink outline-none placeholder:text-ink";
+const input = "w-full bg-transparent text-[15px] font-semibold text-ink outline-none";
 
 /** White step card: radius 24, p 24, gap 20, title 24/700. */
 function StepCard({ title, children }: { title: string; children: ReactNode }) {
@@ -76,7 +76,7 @@ function PointCard({ index, point, onChange, onRemove }: { index: number; point:
           value={point.cashAmount}
           onChange={(e) => onChange({ cashAmount: e.target.value })}
           placeholder="0,00"
-          className="w-12 bg-transparent font-medium text-ink outline-none placeholder:text-ink disabled:cursor-not-allowed"
+          className="w-12 bg-transparent font-medium text-ink outline-none disabled:cursor-not-allowed"
         />
         ₼
       </div>

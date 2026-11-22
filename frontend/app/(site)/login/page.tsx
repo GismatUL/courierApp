@@ -82,7 +82,7 @@ export default function LoginPage() {
         </BoxField>
         <BoxField label="Şifrə" normalCase className={field}>
           <input
-            className="w-full bg-transparent text-[15px] font-semibold text-ink outline-none placeholder:font-normal placeholder:text-[#A39FA3]"
+            className="w-full bg-transparent text-[15px] font-semibold text-ink outline-none"
             required
             type="password"
             autoComplete="current-password"

@@ -7,7 +7,7 @@ import { Button } from "./ui";
 import { apiPost, errorText } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 
-const input = "w-full bg-transparent text-[15px] font-semibold text-ink outline-none placeholder:text-ink";
+const input = "w-full bg-transparent text-[15px] font-semibold text-ink outline-none";
 /** Label → API code (POST /business-leads monthly_volume). */
 const VOLUMES = [
   ["<30", "under_30"],

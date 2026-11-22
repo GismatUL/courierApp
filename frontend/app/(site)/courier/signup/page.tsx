@@ -10,7 +10,7 @@ import { useI18n } from "@/lib/i18n";
 
 /* Figma frame "07 · Kuryer qeydiyyatı" (2:20257), workspace 2:20259. Step 2 is the SMS screen (frame 10). */
 
-const input = "w-full bg-transparent text-[15px] font-semibold text-ink outline-none placeholder:text-ink";
+const input = "w-full bg-transparent text-[15px] font-semibold text-ink outline-none";
 const VEHICLES = [
   ["foot", "Piyada"],
   ["moto", "Moto"],

@@ -17,6 +17,8 @@ html, body { overflow-x: clip; }
 }
 body { line-height: 1.4; }
 body { @apply bg-page text-ink antialiased; }
+/* One placeholder look everywhere: the text colour at 40%, so sample text never reads as a typed value. */
+input::placeholder, textarea::placeholder { color: rgb(var(--ink) / 0.4); opacity: 1; }
 details > summary { list-style: none; }
 details > summary::-webkit-details-marker { display: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }

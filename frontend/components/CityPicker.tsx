@@ -108,7 +108,7 @@ export function CityPicker({ variant, className }: { variant: "desktop" | "mobil
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Şəhər və ya rayon axtar"
                 aria-label="Şəhər və ya rayon axtar"
-                className="w-full bg-transparent text-[15px] text-ink outline-none placeholder:text-muted"
+                className="w-full bg-transparent text-[15px] text-ink outline-none"
               />
             </label>
 

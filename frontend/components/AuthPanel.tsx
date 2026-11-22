@@ -28,4 +28,4 @@ export function AuthLayout({
 }
 
 export const authInput =
-  "w-full bg-transparent text-[15px] font-semibold text-ink outline-none placeholder:text-ink";
+  "w-full bg-transparent text-[15px] font-semibold text-ink outline-none";

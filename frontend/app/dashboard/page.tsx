@@ -241,7 +241,7 @@ export default function DashboardPage() {
           <h2 className="text-2xl font-bold text-ink">Son sifarişlər</h2>
           <div className="grid gap-3 md:grid-cols-[380fr_220fr_250fr_202fr]">
             <label className={clsx(pill, "flex whitespace-pre")}>
-              {"⌕  "}<input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Nömrə və ya ünvan axtar" aria-label="Axtar" className="flex-1 bg-transparent outline-none placeholder:text-ink" />
+              {"⌕  "}<input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Nömrə və ya ünvan axtar" aria-label="Axtar" className="flex-1 bg-transparent outline-none" />
             </label>
             <SelectChevron inset="right-3">
               <select className={clsx(pill, "w-full appearance-none pr-8")} aria-label="Dövr" value={period} onChange={(e) => setPeriod(e.target.value as typeof period)}>

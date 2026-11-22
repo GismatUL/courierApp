@@ -22,7 +22,7 @@ export function BoxField({ label, children, className = "", normalCase }: { labe
     </label>
   );
 }
-const fieldInput = "w-full bg-transparent text-[15px] font-semibold text-ink outline-none placeholder:text-ink";
+const fieldInput = "w-full bg-transparent text-[15px] font-semibold text-ink outline-none";
 const heroField = "transition-colors hover:border-[#C9C1C1]";
 const intro = "Ünvanları daxil edin, qiyməti öyrənin";
 

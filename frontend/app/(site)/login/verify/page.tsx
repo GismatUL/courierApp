@@ -117,7 +117,7 @@ export default function VerifyPage() {
               aria-label={`Kodun ${i + 1}-ci rəqəmi`}
               placeholder="—"
               className={clsx(
-                "h-[67px] w-[72px] min-w-0 rounded-3xl p-4 text-center text-[25px] font-semibold outline-none placeholder:text-muted focus:bg-brand-surface",
+                "h-[67px] w-[72px] min-w-0 rounded-3xl p-4 text-center text-[25px] font-semibold outline-none focus:bg-brand-surface",
                 d ? "bg-brand-surface text-link" : "bg-surface text-ink",
               )}
             />

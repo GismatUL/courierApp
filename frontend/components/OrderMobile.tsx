@@ -27,7 +27,7 @@ export interface OrderMobileProps {
   onSubmit: () => void; placing?: boolean; placeError?: string;
 }
 
-const input = "w-full bg-transparent text-[15px] font-semibold text-ink outline-none placeholder:text-ink";
+const input = "w-full bg-transparent text-[15px] font-semibold text-ink outline-none";
 const SAMPLE = [
   { title: "A  Haradan götürək?", address: "Nizami küçəsi 203, Bakı", window: "Bu gün, 14:00–14:15", name: "Rəşad Əliyev", phone: "+994 50 123 45 67", cash: "Məhsulun pulunu ödə" },
   { title: "B  Hara çatdıraq?", address: "Mərkəzi Bulvar küç. 5, Ağ Şəhər", window: "Bu gün, 14:30–15:00", name: "Aysel Məmmədova", phone: "+994 55 765 43 21", cash: "Alıcıdan nağd pul topla" },
@@ -114,7 +114,7 @@ export function OrderMobile(p: OrderMobileProps) {
                 </button>
                 <label className="flex text-[13px] text-muted">
                   Məbləğ:&nbsp;
-                  <input aria-label="Məbləğ" inputMode="decimal" disabled={!pt.cash} value={pt.cashAmount} onChange={(e) => p.update(i, { cashAmount: e.target.value })} placeholder="0,00" className="w-10 bg-transparent outline-none placeholder:text-muted" />
+                  <input aria-label="Məbləğ" inputMode="decimal" disabled={!pt.cash} value={pt.cashAmount} onChange={(e) => p.update(i, { cashAmount: e.target.value })} placeholder="0,00" className="w-10 bg-transparent outline-none" />
                   ₼
                 </label>
               </Card>
