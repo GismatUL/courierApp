@@ -117,6 +117,7 @@ export type OrderStop = {
 export type Order = {
   tracking_id: string; status: { code: OrderStatus; label: string }; can_cancel: boolean;
   vehicle: QuoteInput["vehicle"]; mode: QuoteInput["mode"]; weight: string; contents: string | null; declared_value: string;
+  extras: { door_to_door?: boolean; loaders?: number; thermal_bag?: boolean; sms?: boolean };
   distance_km: number; lines: Quote["lines"]; total: string; currency: "AZN"; payment_method: string;
   stops: OrderStop[]; courier: { name: string | null; car_type: string | null } | null; cancel_reason: string | null;
   created_at: string; assigned_at: string | null; picked_up_at: string | null; delivered_at: string | null; cancelled_at: string | null;
@@ -135,6 +136,26 @@ export async function apiGetPage<T>(path: string, lang: Lang = "az"): Promise<Pa
   const body = await res.json().catch(() => null);
   if (!res.ok) throw new ApiError(body?.message || GENERIC[lang], res.status, body?.errors ?? {});
   return body as Page<T>;
+}
+
+/** Downloads a file the API streams (e.g. the orders CSV) with the session cookie and saves it as `filename`. */
+export async function apiDownload(path: string, filename: string, lang: Lang = "az"): Promise<void> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, { headers: { Accept: "text/csv, application/json", "Accept-Language": lang }, credentials: "include" });
+  } catch {
+    throw new ApiError(GENERIC[lang], 0);
+  }
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new ApiError(body?.message || GENERIC[lang], res.status, body?.errors ?? {});
+  }
+  const url = URL.createObjectURL(await res.blob());
+  const link = Object.assign(document.createElement("a"), { href: url, download: filename });
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
 }
 
 /** Where login / SMS sign-in continue (e.g. back to the order form); defaults to the dashboard. */

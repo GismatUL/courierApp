@@ -12,14 +12,11 @@ import { azn, num, VEHICLES, type Vehicle } from "@/lib/pricing";
 import { amount, useQuote } from "@/lib/quote";
 import { ApiError, apiSend, errorText, type Order } from "@/lib/api";
 
-/** sessionStorage key of a form kept while the visitor signs in. */
-const DRAFT_KEY = "order-draft";
 import { useI18n } from "@/lib/i18n";
+import { emptyPoint, saveDraft, takeDraft, type Point } from "@/lib/orderDraft";
 
 /* Figma frame "02 · Sifariş yarat" (2:20231). Sample values from the design are used as placeholders. */
 
-type Point = { address: string; window: string; name: string; phone: string; notes: string; entry: string; cash: boolean; cashAmount: string };
-const emptyPoint = (): Point => ({ address: "", window: "", name: "", phone: "", notes: "", entry: "", cash: false, cashAmount: "" });
 const SAMPLE = [
   { address: "Nizami küçəsi 203, Bakı", short: "Nizami küç. 203", window: "Bu gün, 14:00–14:15", name: "Rəşad Əliyev", phone: "+994 50 123 45 67", cash: "Kuryer məhsulun pulunu ödəsin" },
   { address: "Mərkəzi Bulvar küçəsi 5, Ağ Şəhər", short: "Ağ Şəhər", window: "Bu gün, 14:30–15:00", name: "Aysel Məmmədova", phone: "+994 55 765 43 21", cash: "Alıcıdan nağd ödəniş toplansın" },
@@ -105,15 +102,12 @@ export default function OrderPage() {
   // One key per filled-in form: a double click or a retry after a lost response does not create a second order.
   const idempotencyKey = useRef("");
 
-  // A form left for the login page comes back filled in.
+  // A form left for the login page, or a past order repeated from the dashboard, comes back filled in.
   useEffect(() => {
-    try {
-      const draft = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? "null");
-      sessionStorage.removeItem(DRAFT_KEY);
-      if (!draft) return;
-      setVehicle(draft.vehicle); setMode(draft.mode); setPoints(draft.points); setWeight(draft.weight); setWhat(draft.what);
-      setDeclared(draft.declared); setExtras(draft.extras); setPayment(draft.payment); setPromo(draft.promo); setAppliedPromo(draft.appliedPromo);
-    } catch {}
+    const draft = takeDraft();
+    if (!draft) return;
+    setVehicle(draft.vehicle); setMode(draft.mode); setPoints(draft.points); setWeight(draft.weight); setWhat(draft.what);
+    setDeclared(draft.declared); setExtras(draft.extras); setPayment(draft.payment); setPromo(draft.promo); setAppliedPromo(draft.appliedPromo);
   }, []);
 
   // Priced by the API; until addresses are typed the design's sample route is quoted.
@@ -151,8 +145,8 @@ export default function OrderPage() {
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) {
         // Sign in first; the form is kept in this tab and restored on return.
+        saveDraft({ vehicle, mode, points, weight, what, declared, extras, payment, promo, appliedPromo });
         try {
-          sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ vehicle, mode, points, weight, what, declared, extras, payment, promo, appliedPromo }));
           sessionStorage.setItem("after-login", "/order");
         } catch {}
         router.push("/login");

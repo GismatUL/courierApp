@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
 import { StatusBadge, btn, type StatusTone, Chevron, SelectChevron } from "@/components/ui";
-import { ApiError, apiGet, apiGetPage, apiPost, apiSend, errorText, type Address, type Client, type Notifications, type Order, type OrderStats, type OrderStatus, type Page } from "@/lib/api";
+import { ApiError, apiDownload, apiGet, apiGetPage, apiPost, apiSend, errorText, type Address, type Client, type Notifications, type Order, type OrderStats, type OrderStatus, type Page } from "@/lib/api";
 import { azn } from "@/lib/pricing";
 import { useI18n, type Lang } from "@/lib/i18n";
 import { Panel, SoonPanel, pill } from "./Panel";
 import { ProfilePanel } from "./ProfilePanel";
+import { draftFromOrder, saveDraft } from "@/lib/orderDraft";
 
 /* Figma frame "04 · Müştəri kabineti" (2:20239): own app layout, no site header/footer. */
 
@@ -61,6 +62,8 @@ export default function DashboardPage() {
   const [notify, setNotify] = useState<Notifications>({ sms: true, email: true, promo: false });
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<number | null>(null);
+  const [exporting, setExporting] = useState(false);
   const [error, setError] = useState("");
 
   // Signed-in account (API session cookie); signed out → login.
@@ -96,6 +99,20 @@ export default function DashboardPage() {
       setError(errorText(err, lang));
     }
   };
+  // PUT replaces the whole address, so the fields this form does not show are sent back unchanged.
+  const saveAddress = async (e: FormEvent<HTMLFormElement>, a: Address) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const { id, ...rest } = a;
+    try {
+      const saved = await apiSend<Address>("PUT", `/addresses/${id}`, { ...rest, label: f.get("label") || null, address: f.get("address") }, lang);
+      setAddresses((list) => list.map((x) => (x.id === id ? saved : x)));
+      setEditing(null);
+      setError("");
+    } catch (err) {
+      setError(errorText(err, lang));
+    }
+  };
   const removeAddress = async (id: number) => {
     try {
       await apiSend("DELETE", `/addresses/${id}`, undefined, lang);
@@ -113,11 +130,17 @@ export default function DashboardPage() {
   const business = me?.type === "business";
 
   // Orders of the signed-in client (GET /orders, filtered on the server; search waits 300 ms after typing).
-  useEffect(() => {
-    if (!me) return;
-    const params = new URLSearchParams({ period, page: String(page), per_page: String(PER_PAGE) });
+  const filters = () => {
+    const params = new URLSearchParams({ period });
     if (status !== "all") params.set("status", status);
     if (query.trim()) params.set("search", query.trim());
+    return params;
+  };
+  useEffect(() => {
+    if (!me) return;
+    const params = filters();
+    params.set("page", String(page));
+    params.set("per_page", String(PER_PAGE));
     const timer = setTimeout(() => {
       apiGetPage<Order>(`/orders?${params}`, lang).then(setOrders).catch((e) => setError(errorText(e, lang)));
       apiGet<OrderStats>("/orders/stats", { lang }).then(setStats).catch(() => {});
@@ -134,6 +157,21 @@ export default function DashboardPage() {
     } catch (e) {
       setError(errorText(e, lang));
     }
+  };
+  // The list as filtered on screen, all pages, as a CSV file for Excel.
+  const exportOrders = async () => {
+    setExporting(true);
+    try {
+      await apiDownload(`/orders/export?${filters()}`, `sifarisler-${new Date().toISOString().slice(0, 10)}.csv`, lang);
+    } catch (e) {
+      setError(errorText(e, lang));
+    } finally {
+      setExporting(false);
+    }
+  };
+  const repeatOrder = (o: Order) => {
+    saveDraft(draftFromOrder(o));
+    router.push("/order");
   };
   const rows = orders?.data ?? [];
   const meta = orders?.meta;
@@ -207,7 +245,7 @@ export default function DashboardPage() {
                 {STATUS_FILTER.map(([s, label]) => <option key={s} value={s}>{label}</option>)}
               </select>
             </SelectChevron>
-            <button type="button" className={clsx(pill, "whitespace-pre text-left")}>{"İxrac et  ↓"}</button>
+            <button type="button" onClick={exportOrders} disabled={exporting || !meta?.total} className={clsx(pill, "whitespace-pre text-left disabled:opacity-50")}>{exporting ? "Hazırlanır…" : "İxrac et  ↓"}</button>
           </div>
           <div role="table" className="min-w-[760px]">
             <div role="row" className={clsx(GRID, "pb-5 text-xs font-semibold text-muted")}>
@@ -224,7 +262,7 @@ export default function DashboardPage() {
                   {o.can_cancel ? (
                     <button role="cell" type="button" onClick={() => cancelOrder(o.tracking_id)} className="whitespace-pre text-left text-link">{"Ləğv et  ✕"}</button>
                   ) : (
-                    <Link role="cell" href="/order" className="whitespace-pre text-link">{"Təkrarla  ↻"}</Link>
+                    <button role="cell" type="button" onClick={() => repeatOrder(o)} className="whitespace-pre text-left text-link">{"Təkrarla  ↻"}</button>
                   )}
                 </div>
               ))}
@@ -243,12 +281,24 @@ export default function DashboardPage() {
 
         <div className="grid items-start gap-6 md:grid-cols-2">
           <Panel id="addresses" title="Saxlanmış ünvanlar">
-            {addresses.map((a) => (
-              <p key={a.id} className="flex items-start justify-between gap-3 whitespace-pre-wrap text-sm font-medium text-ink">
-                <span>{`⌖  ${a.label ? `${a.label} · ` : ""}${a.address}`}</span>
-                <button type="button" onClick={() => removeAddress(a.id)} aria-label={`${a.address} ünvanını sil`} className="shrink-0 text-muted hover:text-brand-500">✕</button>
-              </p>
-            ))}
+            {addresses.map((a) =>
+              editing === a.id ? (
+                <form key={a.id} onSubmit={(e) => saveAddress(e, a)} className="flex flex-col gap-3">
+                  <input name="label" maxLength={50} defaultValue={a.label ?? ""} placeholder="Ad (məs. Ev, Ofis)" aria-label="Ünvanın adı" className={clsx(pill, "w-full")} />
+                  <input name="address" required maxLength={500} defaultValue={a.address} placeholder="Ünvan" aria-label="Ünvan" className={clsx(pill, "w-full")} />
+                  <div className="flex gap-3">
+                    <button type="submit" className={btn("accent", "md", "flex-1")}>Yadda saxla</button>
+                    <button type="button" onClick={() => setEditing(null)} className={btn("soft", "md", "flex-1")}>İmtina</button>
+                  </div>
+                </form>
+              ) : (
+                <p key={a.id} className="flex items-start justify-between gap-3 whitespace-pre-wrap text-sm font-medium text-ink">
+                  <span className="flex-1">{`⌖  ${a.label ? `${a.label} · ` : ""}${a.address}`}</span>
+                  <button type="button" onClick={() => setEditing(a.id)} aria-label={`${a.address} ünvanını düzəlt`} className="shrink-0 text-muted hover:text-link">✎</button>
+                  <button type="button" onClick={() => removeAddress(a.id)} aria-label={`${a.address} ünvanını sil`} className="shrink-0 text-muted hover:text-brand-500">✕</button>
+                </p>
+              ),
+            )}
             {addresses.length === 0 && !adding && <p className="text-sm text-muted">Hələ saxlanmış ünvan yoxdur.</p>}
             {adding ? (
               <form onSubmit={addAddress} className="flex flex-col gap-3">

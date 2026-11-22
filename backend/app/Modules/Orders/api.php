@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth:sanctum', ValidateClientSession::class])->prefix('orders')->name('orders.')->group(function () {
     Route::get('/', [OrderController::class, 'index'])->name('index');
     Route::get('/stats', [OrderController::class, 'stats'])->name('stats');
+    Route::get('/export', [OrderController::class, 'export'])->middleware('throttle:client-orders')->name('export');
     Route::post('/', [OrderController::class, 'store'])->middleware('throttle:client-orders')->name('store');
     Route::get('/{trackingId}', [OrderController::class, 'show'])->where('trackingId', '#?[A-Za-z0-9]{10}')->name('show');
     Route::post('/{trackingId}/cancel', [OrderController::class, 'cancel'])->where('trackingId', '#?[A-Za-z0-9]{10}')->name('cancel');

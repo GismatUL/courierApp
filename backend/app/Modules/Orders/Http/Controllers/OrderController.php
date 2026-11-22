@@ -15,28 +15,51 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** /api/v1/orders: the signed-in client's own orders only (another client's tracking id → 404). */
 class OrderController
 {
+    /** The most rows one export returns. */
+    private const EXPORT_LIMIT = 5000;
+
     public function index(Request $request): AnonymousResourceCollection
     {
-        $filters = $request->validate([
-            'status' => ['nullable', Rule::enum(OrderStatus::class)],
-            'search' => ['nullable', 'string', 'max:100'],
-            'period' => ['nullable', Rule::in(['today', 'week', 'month'])],
-            'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
+        $perPage = $request->validate(['per_page' => ['nullable', 'integer', 'min:1', 'max:50']])['per_page'] ?? 10;
+
+        return OrderResource::collection($this->filtered($request)->with(['stops', 'courier.user'])->paginate($perPage));
+    }
+
+    /** The same list as index (same filters) as a CSV file for Excel: UTF-8 with BOM, ";" separated. */
+    public function export(Request $request): StreamedResponse
+    {
+        $orders = $this->filtered($request)->with('stops')->limit(self::EXPORT_LIMIT)->get();
+
+        return response()->streamDownload(function () use ($orders) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\u{FEFF}");
+            fputcsv($out, ['Sifariş', 'Tarix', 'Status', 'Nəqliyyat', 'Götürmə ünvanı', 'Çatdırılma ünvanları', 'Məsafə, km', 'Məbləğ, AZN', 'Ödəniş'], ';');
+
+            foreach ($orders as $order) {
+                fputcsv($out, array_map($this->csvCell(...), [
+                    $order->tracking_id,
+                    $order->created_at->timezone('Asia/Baku')->format('d.m.Y H:i'),
+                    $order->status->label(),
+                    $order->vehicle->label(),
+                    $order->stops->firstWhere('kind', 'pickup')?->address,
+                    $order->stops->where('kind', 'dropoff')->pluck('address')->implode(' | '),
+                    $order->distance_km,
+                    $order->total,
+                    $order->payment_method,
+                ]), ';');
+            }
+
+            fclose($out);
+        }, 'sifarisler-'.now('Asia/Baku')->format('Y-m-d').'.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Cache-Control' => 'no-store',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
-
-        $orders = $this->own($request)
-            ->with(['stops', 'courier.user'])
-            ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
-            ->when($filters['search'] ?? null, fn ($q, $term) => $q->search($term))
-            ->when($filters['period'] ?? null, fn ($q, $period) => $q->where('created_at', '>=', $this->since($period)))
-            ->latest('id')
-            ->paginate($filters['per_page'] ?? 10);
-
-        return OrderResource::collection($orders);
     }
 
     /** Dashboard metrics: today (delivered / open) and this month, in Baku time. */
@@ -86,6 +109,30 @@ class OrderController
         $order = $workflow->cancelByClient($this->find($request, $trackingId), $request->user(), $request->validated('reason'));
 
         return new OrderResource($order->load(['stops', 'courier.user']));
+    }
+
+    /** The client's own orders, newest first, narrowed by the list filters (status, search, period). */
+    private function filtered(Request $request): Builder
+    {
+        $filters = $request->validate([
+            'status' => ['nullable', Rule::enum(OrderStatus::class)],
+            'search' => ['nullable', 'string', 'max:100'],
+            'period' => ['nullable', Rule::in(['today', 'week', 'month'])],
+        ]);
+
+        return $this->own($request)
+            ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
+            ->when($filters['search'] ?? null, fn ($q, $term) => $q->search($term))
+            ->when($filters['period'] ?? null, fn ($q, $period) => $q->where('created_at', '>=', $this->since($period)))
+            ->latest('id');
+    }
+
+    /** Text a spreadsheet would run as a formula (=, +, -, @, tab, CR) is kept as text. */
+    private function csvCell(mixed $value): string
+    {
+        $value = (string) $value;
+
+        return $value !== '' && str_contains("=+-@\t\r", $value[0]) && ! is_numeric($value) ? "'".$value : $value;
     }
 
     private function own(Request $request): Builder
