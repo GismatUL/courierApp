@@ -5,6 +5,7 @@ use App\Modules\Clients\Http\Controllers\ApiKeyController;
 use App\Modules\Clients\Http\Controllers\AuthController;
 use App\Modules\Clients\Http\Controllers\MeController;
 use App\Modules\Clients\Http\Controllers\TeamController;
+use App\Modules\Clients\Http\Controllers\WalletController;
 use App\Modules\Clients\Http\Middleware\SessionOnly;
 use App\Modules\Clients\Http\Middleware\ValidateClientSession;
 use Illuminate\Support\Facades\Route;
@@ -38,6 +39,11 @@ Route::middleware(['auth:sanctum', ValidateClientSession::class, SessionOnly::cl
         Route::patch('/team/{member}', [TeamController::class, 'update'])->whereNumber('member')->name('team.update');
         Route::delete('/team/{member}', [TeamController::class, 'destroy'])->whereNumber('member')->name('team.destroy');
     });
+
+    Route::get('/wallet', [WalletController::class, 'show'])->middleware('client.can:wallet.read')->name('wallet.show');
+    Route::post('/wallet/top-up', [WalletController::class, 'topUp'])->middleware(['client.can:wallet.write', 'throttle:client-orders'])->name('wallet.top-up');
+    Route::get('/payments/{uuid}', [WalletController::class, 'payment'])->whereUuid('uuid')->name('payments.show');
+    Route::post('/payments/{uuid}/test-result', [WalletController::class, 'testResult'])->whereUuid('uuid')->middleware('throttle:client-orders')->name('payments.test-result');
 
     Route::middleware('client.can:api_keys')->group(function () {
         Route::get('/api-keys', [ApiKeyController::class, 'index'])->name('api-keys.index');

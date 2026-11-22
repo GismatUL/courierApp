@@ -152,7 +152,7 @@ export function OrderMobile(p: OrderMobileProps) {
             <BoxField label="Ödəniş üsulu" normalCase>
               <SelectChevron>
                 <select className={`${input} cursor-pointer appearance-none pr-6`} value={p.payment} onChange={(e) => p.setPayment(e.target.value as OrderMobileProps["payment"])}>
-                  <option value="cash">Nağd</option><option value="card">Bank kartı</option><option value="balance">Şirkət balansı</option>
+                  <option value="cash">Nağd</option><option value="card">Bank kartı</option><option value="balance">Balans</option>
                 </select>
               </SelectChevron>
             </BoxField>

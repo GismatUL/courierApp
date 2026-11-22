@@ -16,6 +16,7 @@ Route::middleware(['auth:sanctum', ValidateClientSession::class])->prefix('order
     Route::post('/', [OrderController::class, 'store'])->middleware(['client.can:orders.write', 'throttle:client-orders'])->name('store');
     Route::get('/{trackingId}', [OrderController::class, 'show'])->where('trackingId', '#?[A-Za-z0-9]{10}')->middleware('client.can:orders.read')->name('show');
     Route::post('/{trackingId}/cancel', [OrderController::class, 'cancel'])->where('trackingId', '#?[A-Za-z0-9]{10}')->middleware('client.can:orders.write')->name('cancel');
+    Route::post('/{trackingId}/pay', [OrderController::class, 'pay'])->where('trackingId', '#?[A-Za-z0-9]{10}')->middleware(['client.can:orders.write', 'throttle:client-orders'])->name('pay');
 });
 
 Route::middleware(['auth:sanctum', ValidateClientSession::class])->prefix('orders')->name('orders.')->group(function () {

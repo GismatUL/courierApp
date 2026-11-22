@@ -82,6 +82,19 @@ export type City = { id: number; name: string; region: string; popular: boolean 
 export type FaqItem = { id: number; question: string; question_short: string | null; answer: string; answer_short: string | null };
 export type AccountType = "individual" | "business";
 export type Notifications = { sms: boolean; email: boolean; promo: boolean };
+/** on_delivery = cash to the courier; pending = card not paid yet; paid; refunded = returned to the wallet. */
+export type PaymentStatus = "on_delivery" | "pending" | "paid" | "refunded";
+export type Payment = { id: string; purpose: "top_up" | "order"; order: string | null; amount: string; status: "pending" | "succeeded" | "failed"; failure_reason: string | null; paid_at: string | null };
+export type Checkout = { id: string; checkout_url: string };
+export type WalletTransaction = { id: number; type: "top_up" | "order" | "refund" | "adjustment"; label: string; amount: string; balance_after: string; note: string | null; created_at: string };
+export type WalletInfo = { balance: string; currency: "AZN"; transactions: WalletTransaction[] };
+
+/** Sends the browser to the card checkout (today the test provider's /payments/test page). */
+export async function payOrder(trackingId: string, lang: Lang = "az"): Promise<void> {
+  const checkout = await apiSend<Checkout>("POST", `/orders/${trackingId}/pay`, {}, lang);
+  window.location.assign(checkout.checkout_url);
+}
+
 export type TeamRole = "admin" | "operator" | "finance";
 export type Ability = "orders.read" | "orders.write" | "addresses" | "team" | "api_keys" | "invoices" | "wallet.read" | "wallet.write";
 export type Client = {
@@ -133,6 +146,7 @@ export type Order = {
   vehicle: QuoteInput["vehicle"]; mode: QuoteInput["mode"]; weight: string; contents: string | null; declared_value: string;
   extras: { door_to_door?: boolean; loaders?: number; thermal_bag?: boolean; sms?: boolean };
   distance_km: number; lines: Quote["lines"]; total: string; currency: "AZN"; payment_method: string;
+  payment_status: PaymentStatus; can_pay: boolean;
   stops: OrderStop[]; courier: { name: string | null; car_type: string | null } | null; cancel_reason: string | null;
   created_at: string; assigned_at: string | null; picked_up_at: string | null; delivered_at: string | null; cancelled_at: string | null;
 };
@@ -144,7 +158,7 @@ export type Tracking = {
   stops: (Pick<OrderStop, "position" | "kind" | "address"> & Partial<Omit<OrderStop, "position" | "kind" | "address">>)[];
   courier: { name: string; car_type: string | null; car_number: string | null; phone: string | null; rating: number | null; deliveries: number } | null;
   delivered: { at: string | null; received_by: string | null; has_photo: boolean } | null;
-  cancel_reason: string | null; total: string | null; payment_method: string | null;
+  cancel_reason: string | null; total: string | null; payment_method: string | null; payment_status: PaymentStatus | null; can_pay: boolean;
   rating: { stars: number; comment: string | null } | null; can_rate: boolean;
 };
 export type OrderStats = { today: number; today_delivered: number; today_open: number; month: number };

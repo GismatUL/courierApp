@@ -35,4 +35,13 @@ return [
         ],
     ],
 
+    // Card payments (Clients\Payments\PaymentProvider). "test" = the placeholder provider: its checkout is a
+    // page on the website where a person chooses success or failure. It refuses to run in production.
+    'payments' => [
+        'provider' => env('PAYMENT_PROVIDER', 'test'),
+        'return_url' => rtrim(explode(',', (string) env('FRONTEND_URL', 'http://localhost:3000'))[0], '/'),
+        'min_top_up' => 1,
+        'max_top_up' => 5000,
+    ],
+
 ];

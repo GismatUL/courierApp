@@ -3,12 +3,15 @@
 namespace App\Modules\Clients;
 
 use App\Modules\Clients\Http\Middleware\ClientCan;
+use App\Modules\Clients\Payments\PaymentProvider;
+use App\Modules\Clients\Payments\TestPaymentProvider;
 use App\Shared\Providers\ModuleServiceProvider;
 use App\Shared\Sms\LogSmsGateway;
 use App\Shared\Sms\SmsGateway;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use RuntimeException;
 
 /** Website accounts (guard "client"): SMS / password sign-in, profile, saved addresses, admin list. */
 class ClientsServiceProvider extends ModuleServiceProvider
@@ -23,6 +26,12 @@ class ClientsServiceProvider extends ModuleServiceProvider
         parent::register();
         // No SMS provider chosen yet: codes go to the log (storage/logs) until a real gateway is bound.
         $this->app->bindIf(SmsGateway::class, LogSmsGateway::class);
+
+        // No card gateway chosen yet: the test provider (refuses to run in production).
+        $this->app->singletonIf(PaymentProvider::class, fn ($app) => match (config('services.payments.provider')) {
+            'test' => new TestPaymentProvider((string) config('services.payments.return_url'), $app->isProduction()),
+            default => throw new RuntimeException('Unknown PAYMENT_PROVIDER: '.config('services.payments.provider')),
+        });
     }
 
     public function boot(): void

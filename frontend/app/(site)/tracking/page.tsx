@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import clsx from "clsx";
 import { BakuMap } from "@/components/BakuMap";
 import { Container, StatusBadge, btn, type StatusTone } from "@/components/ui";
-import { API_URL, ApiError, apiGet, apiPost, errorText, type OrderStatus, type Tracking } from "@/lib/api";
+import { API_URL, ApiError, apiGet, apiPost, errorText, payOrder, type OrderStatus, type Tracking } from "@/lib/api";
 import { azn } from "@/lib/pricing";
 import { useI18n } from "@/lib/i18n";
 
@@ -22,6 +22,22 @@ const HEADLINE: Record<OrderStatus, string> = {
   cancelled: "Sifariş ləğv edilib.",
 };
 const PAYMENT: Record<string, string> = { cash: "Nağd", card: "Bank kartı", balance: "Balans" };
+const PAY_STATUS: Record<string, string> = { pending: " · ödənilməyib", paid: " · ödənilib", refunded: " · balansa qaytarılıb" };
+
+/** An unpaid card order: a new checkout (the courier is assigned only after payment). */
+function PayButton({ trackingId }: { trackingId: string }) {
+  const { lang } = useI18n();
+  const [error, setError] = useState("");
+  return (
+    <>
+      <p className="text-sm text-muted">Kartla ödənişdən sonra kuryer təyin ediləcək.</p>
+      <button type="button" onClick={() => payOrder(trackingId, lang).catch((e) => setError(errorText(e, lang)))} className={btn("accent", "lg", "w-full")}>
+        Kartla ödə
+      </button>
+      {error && <p role="alert" className="text-sm font-semibold text-brand-500">{error}</p>}
+    </>
+  );
+}
 const letter = (i: number) => String.fromCharCode(65 + i);
 
 const clock = (iso: string | null) =>
@@ -102,8 +118,9 @@ function TrackingView() {
                 <h2 className="text-[23px] font-bold text-ink">Marşrut</h2>
                 <Route t={data} />
                 {data.is_owner && data.total && (
-                  <p className="text-base font-semibold text-ink">{`Ödəniş: ${azn(parseFloat(data.total))} · ${PAYMENT[data.payment_method ?? ""] ?? data.payment_method}`}</p>
+                  <p className="text-base font-semibold text-ink">{`Ödəniş: ${azn(parseFloat(data.total))} · ${PAYMENT[data.payment_method ?? ""] ?? data.payment_method}${PAY_STATUS[data.payment_status ?? ""] ?? ""}`}</p>
                 )}
+                {data.can_pay && <PayButton trackingId={data.tracking_id} />}
               </div>
             </div>
 
@@ -336,7 +353,8 @@ function TrackingMobile({ t, share, copied, onRated }: { t: Tracking; share: () 
         <div className={mCard}>
           <h2 className="text-[23px] font-bold">Marşrut</h2>
           <Route t={t} mobile />
-          {t.is_owner && t.total && <p className="text-sm font-semibold">{`Ödəniş: ${azn(parseFloat(t.total))} · ${PAYMENT[t.payment_method ?? ""] ?? t.payment_method}`}</p>}
+          {t.is_owner && t.total && <p className="text-sm font-semibold">{`Ödəniş: ${azn(parseFloat(t.total))} · ${PAYMENT[t.payment_method ?? ""] ?? t.payment_method}${PAY_STATUS[t.payment_status ?? ""] ?? ""}`}</p>}
+          {t.can_pay && <PayButton trackingId={t.tracking_id} />}
         </div>
         {t.delivered && <Delivered t={t} onRated={onRated} mobile />}
         <a href="tel:+994124000000" className={btn("soft", "lg", "w-full")}>09:00–19:00 dəstək</a>

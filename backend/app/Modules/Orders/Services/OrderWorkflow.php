@@ -29,6 +29,10 @@ class OrderWorkflow
             throw ValidationException::withMessages(['courier' => __('Kuryer passivdir.')]);
         }
 
+        if ($order->fresh()->payment_status === 'pending') {
+            throw ValidationException::withMessages(['status' => __('Kartla ödəniş hələ alınmayıb; kuryer ödənişdən sonra təyin edilir.')]);
+        }
+
         return $this->move($order, OrderStatus::Assigned, 'staff', $staff->id, function (Order $o) use ($courier) {
             $o->delivery_man_id = $courier->id;
             $o->assigned_at = now();

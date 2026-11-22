@@ -3,6 +3,7 @@
 namespace App\Modules\Orders\Services;
 
 use App\Modules\Clients\Models\ClientAccount;
+use App\Modules\Clients\Services\Wallet;
 use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Events\OrderStatusChanged;
 use App\Modules\Orders\Models\Order;
@@ -19,14 +20,18 @@ use Illuminate\Validation\ValidationException;
  */
 class OrderPlacement
 {
-    /** Payment methods that work today; card and company balance arrive with the payments step. */
-    public const PAYMENT_METHODS = ['cash'];
+    /**
+     * cash: paid to the courier; balance: debited from the account's wallet when the order is placed (refused when
+     * too low); card: the order waits for the card payment (Clients\Services\Payments) before a courier is assigned.
+     */
+    public const PAYMENT_STATUS = ['cash' => 'on_delivery', 'balance' => 'paid', 'card' => 'pending'];
 
     private const TRACKING_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
     public function __construct(
         private readonly QuoteService $quotes,
         private readonly PromoCodes $promos,
+        private readonly Wallet $wallet,
     ) {}
 
     /**
@@ -43,8 +48,8 @@ class OrderPlacement
             return [$existing, false];
         }
 
-        if (! in_array($input['payment_method'], self::PAYMENT_METHODS, true)) {
-            throw ValidationException::withMessages(['payment_method' => __('Hazırda yalnız nağd ödəniş mümkündür. Kart və balansla ödəniş tezliklə əlavə olunacaq.')]);
+        if (! array_key_exists($input['payment_method'], self::PAYMENT_STATUS)) {
+            throw ValidationException::withMessages(['payment_method' => __('Bu ödəniş üsulu mümkün deyil.')]);
         }
 
         try {
@@ -89,8 +94,14 @@ class OrderPlacement
             'total' => $quote['total'],
             'promo_code_id' => $quote['promo_code']?->id,
             'payment_method' => $input['payment_method'],
+            'payment_status' => self::PAYMENT_STATUS[$input['payment_method']],
             'idempotency_key' => $idempotencyKey,
         ]);
+
+        // In the same transaction: too low a balance rolls the whole order back.
+        if ($input['payment_method'] === 'balance' && bccomp((string) $order->total, '0', 2) > 0) {
+            $this->wallet->debit($client, (string) $order->total, 'order', $order, __('Sifariş #:id', ['id' => $order->tracking_id]));
+        }
 
         foreach (array_values($input['stops']) as $i => $stop) {
             $order->stops()->create([

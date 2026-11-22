@@ -2,6 +2,7 @@
 
 namespace App\Modules\Orders\Http\Controllers;
 
+use App\Modules\Clients\Services\Payments;
 use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Http\Requests\CancelOrderRequest;
 use App\Modules\Orders\Http\Requests\PlaceOrderRequest;
@@ -15,6 +16,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** /api/v1/orders: the signed-in client's own orders only (another client's tracking id → 404). */
@@ -97,6 +99,20 @@ class OrderController
         [$order, $created] = $placement->place($request->user(), $request->validated(), $key);
 
         return (new OrderResource($order->load(['stops', 'courier.user'])))->response()->setStatusCode($created ? 201 : 200);
+    }
+
+    /** A card checkout for an order waiting for its card payment (called right after placing it, or to retry). */
+    public function pay(Request $request, string $trackingId, Payments $payments): JsonResponse
+    {
+        $order = $this->find($request, $trackingId);
+
+        if ($order->payment_status !== 'pending' || $order->status === OrderStatus::Cancelled) {
+            throw ValidationException::withMessages(['payment' => __('Bu sifariş üçün ödəniş tələb olunmur.')]);
+        }
+
+        [$payment, $url] = $payments->forOrder($order);
+
+        return response()->json(['data' => ['id' => $payment->uuid, 'checkout_url' => $url]], 201);
     }
 
     public function show(Request $request, string $trackingId): OrderResource

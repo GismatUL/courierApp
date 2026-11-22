@@ -4,12 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
 import { StatusBadge, btn, type StatusTone, Chevron, SelectChevron } from "@/components/ui";
-import { ApiError, apiDownload, apiGet, apiGetPage, apiPost, apiSend, errorText, type Ability, type Address, type Client, type Notifications, type Order, type OrderStats, type OrderStatus, type Page } from "@/lib/api";
+import { ApiError, apiDownload, apiGet, apiGetPage, apiPost, apiSend, errorText, payOrder, type Ability, type Address, type Client, type Notifications, type Order, type OrderStats, type OrderStatus, type Page } from "@/lib/api";
 import { azn } from "@/lib/pricing";
 import { useI18n, type Lang } from "@/lib/i18n";
 import { Panel, pill } from "./Panel";
 import { ProfilePanel } from "./ProfilePanel";
 import { ApiKeysPanel, InvoicesList, TeamPanel } from "./BusinessPanels";
+import { WalletPanel, useWallet } from "./WalletPanel";
 import { draftFromOrder, saveDraft } from "@/lib/orderDraft";
 
 /* Figma frame "04 · Müştəri kabineti" (2:20239): own app layout, no site header/footer. */
@@ -132,6 +133,8 @@ export default function DashboardPage() {
   const display = me?.name ?? me?.phone ?? "";
   const business = me?.type === "business";
   const can = (a: Ability) => !!me?.abilities.includes(a);
+  const wallet = useWallet(lang, can("wallet.read"));
+  const pay = (trackingId: string) => payOrder(trackingId, lang).catch((e) => setError(errorText(e, lang)));
 
   // Orders of the signed-in client (GET /orders, filtered on the server; search waits 300 ms after typing).
   const filters = () => {
@@ -223,13 +226,12 @@ export default function DashboardPage() {
           {[
             ["Bu gün", String(stats?.today ?? "—"), stats ? `${stats.today_delivered} çatdırılıb · ${stats.today_open} aktiv` : " "],
             ["Bu ay", String(stats?.month ?? "—"), "sifariş"],
-            // Balance arrives with the payments step.
-            [business ? "Şirkət balansı" : "Balans", "—", "Tezliklə"],
+            [business ? "Şirkət balansı" : "Balans", wallet ? azn(parseFloat(wallet.balance)) : "—", can("wallet.write") ? "Balansı artır  ↗" : " "],
           ].map(([t, v, d]) => (
             <div key={t} className="flex flex-col gap-5 rounded-3xl bg-card p-6">
               <p className="text-sm font-medium text-muted">{t}</p>
               <p className="text-[34px] font-bold text-ink">{v}</p>
-              <p className="whitespace-pre text-[13px] font-medium text-link">{d}</p>
+              <p className="whitespace-pre text-[13px] font-medium text-link">{d.startsWith("Balansı artır") ? <a href="#balance" className="hover:underline">{d}</a> : d}</p>
             </div>
           ))}
         </div>
@@ -268,6 +270,11 @@ export default function DashboardPage() {
                   <span role="cell" className="font-semibold">{azn(parseFloat(o.total))}</span>
                   {!can("orders.write") ? (
                     <Link role="cell" href={`/tracking?id=${o.tracking_id}`} className="whitespace-pre text-link">{"İzlə  ↗"}</Link>
+                  ) : o.can_pay ? (
+                    <span role="cell" className="flex flex-col items-start gap-1">
+                      <button type="button" onClick={() => pay(o.tracking_id)} className="whitespace-pre font-semibold text-brand-500">{"Ödə  ₼"}</button>
+                      <button type="button" onClick={() => cancelOrder(o.tracking_id)} className="whitespace-pre text-link">{"Ləğv et  ✕"}</button>
+                    </span>
                   ) : o.can_cancel ? (
                     <button role="cell" type="button" onClick={() => cancelOrder(o.tracking_id)} className="whitespace-pre text-left text-link">{"Ləğv et  ✕"}</button>
                   ) : (
@@ -325,10 +332,9 @@ export default function DashboardPage() {
           </Panel>
           )}
           {(can("wallet.read") || can("invoices")) && (
-            <Panel id="balance" title={can("invoices") ? "Balans və hesab-fakturalar" : "Balans"}>
-              <p className="text-sm text-muted">Balans və onu artırmaq imkanı tezliklə burada olacaq.</p>
+            <WalletPanel lang={lang} wallet={wallet} canTopUp={can("wallet.write")} title={can("invoices") ? "Balans və hesab-fakturalar" : "Balans"}>
               {can("invoices") && <InvoicesList lang={lang} />}
-            </Panel>
+            </WalletPanel>
           )}
         </div>
         {(can("api_keys") || can("team")) && me && (

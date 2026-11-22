@@ -81,7 +81,7 @@ class PlaceOrderTest extends TestCase
         $this->assertSame(1, Order::count());
     }
 
-    public function test_every_drop_off_needs_a_phone_and_only_cash_is_accepted(): void
+    public function test_every_drop_off_needs_a_phone_and_unknown_payment_methods_are_refused(): void
     {
         $this->actingAs($this->client, 'client');
         $body = $this->body();
@@ -90,9 +90,6 @@ class PlaceOrderTest extends TestCase
         $this->postJson('/api/v1/orders', [...$body, 'payment_method' => 'bitcoin'])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['stops.2.contact_phone', 'payment_method']);
-
-        $this->postJson('/api/v1/orders', $this->body(['payment_method' => 'card']))
-            ->assertJsonPath('errors.payment_method.0', 'Hazırda yalnız nağd ödəniş mümkündür. Kart və balansla ödəniş tezliklə əlavə olunacaq.');
 
         $this->assertSame(0, Order::count());
     }

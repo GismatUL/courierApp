@@ -2,11 +2,15 @@
 
 namespace App\Modules\Orders;
 
+use App\Modules\Clients\Events\PaymentSucceeded;
 use App\Modules\Orders\Console\IssueClientInvoices;
+use App\Modules\Orders\Events\OrderStatusChanged;
+use App\Modules\Orders\Listeners\SettleOrderPayment;
 use App\Shared\Providers\ModuleServiceProvider;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 
 /** On-demand website orders: placement, client list, admin dispatch and status workflow. */
@@ -22,6 +26,9 @@ class OrdersServiceProvider extends ModuleServiceProvider
     public function boot(): void
     {
         parent::boot();
+
+        Event::listen(PaymentSucceeded::class, [SettleOrderPayment::class, 'paid']);
+        Event::listen(OrderStatusChanged::class, [SettleOrderPayment::class, 'cancelled']);
 
         // Monthly statements of business accounts, for the previous month.
         $this->app->booted(fn () => $this->app->make(Schedule::class)

@@ -26,6 +26,7 @@
             <th class="px-4 py-3">Email</th>
             <th class="px-4 py-3">Növ</th>
             <th class="px-4 py-3">Merçant / komanda</th>
+            <th class="px-4 py-3 text-right">Balans</th>
             <th class="px-4 py-3">Ünvanlar</th>
             <th class="px-4 py-3">Qeydiyyat</th>
             <th class="px-4 py-3">Son giriş</th>
@@ -59,11 +60,21 @@
                         <span class="text-muted">—</span>
                     @endif
                 </td>
+                <td class="whitespace-nowrap px-4 py-3 text-right">
+                    @if ($account->business_id)
+                        <span class="text-muted">—</span>
+                    @else
+                        {{ number_format((float) $account->balance, 2, ',', ' ') }} ₼
+                    @endif
+                </td>
                 <td class="px-4 py-3">{{ $account->addresses_count }}</td>
                 <td class="whitespace-nowrap px-4 py-3 text-muted">{{ $account->created_at->timezone('Asia/Baku')->format('d.m.Y H:i') }}</td>
                 <td class="whitespace-nowrap px-4 py-3 text-muted">{{ $account->last_login_at?->timezone('Asia/Baku')->format('d.m.Y H:i') ?? '—' }}</td>
                 <td class="px-4 py-3"><x-admin.status-badge :active="$account->status" /></td>
-                <td class="px-4 py-3 text-right">
+                <td class="whitespace-nowrap px-4 py-3 text-right">
+                    @if ($this->can('wallet') && ! $account->business_id)
+                        <x-admin.button variant="ghost" size="sm" wire:click="openWallet({{ $account->id }})">Balans</x-admin.button>
+                    @endif
                     @if ($this->can('update'))
                         <x-admin.button variant="ghost" size="sm" wire:click="toggleStatus({{ $account->id }})" wire:confirm="{{ $account->status ? 'Hesab deaktiv edilsin?' : 'Hesab aktiv edilsin?' }}">
                             {{ $account->status ? 'Deaktiv et' : 'Aktiv et' }}
@@ -75,4 +86,21 @@
 
         <x-slot:footer>{{ $accounts->links() }}</x-slot:footer>
     </x-admin.table>
+
+    @if ($this->can('wallet'))
+        <x-admin.modal wire:model="showWallet" title="Balansa düzəliş">
+            <form wire:submit="adjustBalance" class="flex flex-col gap-4">
+                <x-admin.field label="Məbləğ, ₼ (+ artırır, − azaldır)" for="wallet-amount" error="walletAmount" required>
+                    <x-admin.input id="wallet-amount" inputmode="decimal" wire:model="walletAmount" placeholder="50.00 və ya -10.00" :invalid="$errors->has('walletAmount')" />
+                </x-admin.field>
+                <x-admin.field label="Səbəb (müştəri tarixçədə görür)" for="wallet-note" error="walletNote" required>
+                    <x-admin.input id="wallet-note" wire:model="walletNote" maxlength="255" placeholder="Bank köçürməsi, 12.11.2026" :invalid="$errors->has('walletNote')" />
+                </x-admin.field>
+                <div class="flex justify-end gap-2">
+                    <x-admin.button variant="secondary" type="button" wire:click="$set('showWallet', false)">İmtina</x-admin.button>
+                    <x-admin.button type="submit" wire:loading.attr="disabled" wire:target="adjustBalance">Yadda saxla</x-admin.button>
+                </div>
+            </form>
+        </x-admin.modal>
+    @endif
 </div>

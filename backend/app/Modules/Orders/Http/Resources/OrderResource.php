@@ -2,6 +2,7 @@
 
 namespace App\Modules\Orders\Http\Resources;
 
+use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Models\Order;
 use App\Shared\Http\Resources\ApiResource;
 use Illuminate\Http\Request;
@@ -30,6 +31,8 @@ class OrderResource extends ApiResource
             'total' => $order->total,
             'currency' => 'AZN',
             'payment_method' => $order->payment_method,
+            'payment_status' => $order->payment_status,
+            'can_pay' => $order->payment_status === 'pending' && $order->status !== OrderStatus::Cancelled,
             'stops' => $order->stops->map(fn ($s) => [
                 'position' => $s->position,
                 'kind' => $s->kind,

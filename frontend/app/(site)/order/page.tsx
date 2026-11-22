@@ -10,7 +10,7 @@ import { OrderMobile } from "@/components/OrderMobile";
 import { Container, FigmaIcon, btn } from "@/components/ui";
 import { azn, num, VEHICLES, type Vehicle } from "@/lib/pricing";
 import { amount, useQuote } from "@/lib/quote";
-import { ApiError, apiSend, errorText, type Order } from "@/lib/api";
+import { ApiError, apiSend, errorText, payOrder, type Order } from "@/lib/api";
 
 import { useI18n } from "@/lib/i18n";
 import { emptyPoint, saveDraft, takeDraft, type Point } from "@/lib/orderDraft";
@@ -28,7 +28,7 @@ const EXTRAS = [
   { key: "thermalBag", label: "Termoçanta", price: "+1,50 ₼" },
   { key: "sms", label: "Alıcıya SMS bildiriş", price: "Pulsuz" },
 ] as const;
-const PAYMENTS = [["cash", "Nağd"], ["card", "Bank kartı"], ["balance", "Şirkət balansı"]] as const;
+const PAYMENTS = [["cash", "Nağd"], ["card", "Bank kartı"], ["balance", "Balans"]] as const;
 
 const input = "w-full bg-transparent text-[15px] font-semibold text-ink outline-none placeholder:text-ink";
 
@@ -142,6 +142,8 @@ export default function OrderPage() {
         })),
       }, lang, { "Idempotency-Key": idempotencyKey.current });
       setPlaced(order);
+      // Card: straight on to the checkout; if that fails, the confirmation offers "Ödə" again.
+      if (order.can_pay) await payOrder(order.tracking_id, lang).catch((e) => setPlaceError(errorText(e, lang)));
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) {
         // Sign in first; the form is kept in this tab and restored on return.
@@ -165,8 +167,17 @@ export default function OrderPage() {
           <CheckCircle2 className="mx-auto text-emerald-500" size={56} />
           <h1 className="mt-4 text-[30px] font-bold leading-[1.4]">Sifariş qəbul edildi</h1>
           <p className="mt-2 text-muted">Sifariş nömrəsi <b className="text-ink">#{placed.tracking_id}</b> · {azn(amount(placed.total))}</p>
-          <p className="mt-1 text-muted">{placed.status.label}. İzləmə linkini alıcıya da göndərə bilərsiniz.</p>
-          <Link href={`/tracking?id=${placed.tracking_id}`} className={btn("accent", "lg", "mt-6 w-full")}>Sifarişi izlə&nbsp;&nbsp;→</Link>
+          <p className="mt-1 text-muted">
+            {placed.can_pay ? "Kartla ödənişdən sonra kuryer təyin ediləcək." : `${placed.status.label}. İzləmə linkini alıcıya da göndərə bilərsiniz.`}
+            {placed.payment_status === "paid" && " Məbləğ balansdan çıxıldı."}
+          </p>
+          {placeError && <p role="alert" className="mt-2 text-sm font-semibold text-brand-500">{placeError}</p>}
+          {placed.can_pay && (
+            <button type="button" onClick={() => payOrder(placed.tracking_id, lang).catch((e) => setPlaceError(errorText(e, lang)))} className={btn("accent", "lg", "mt-6 w-full")}>
+              Kartla ödə&nbsp;&nbsp;→
+            </button>
+          )}
+          <Link href={`/tracking?id=${placed.tracking_id}`} className={btn(placed.can_pay ? "soft" : "accent", "lg", placed.can_pay ? "mt-3 w-full" : "mt-6 w-full")}>Sifarişi izlə&nbsp;&nbsp;→</Link>
           <Link href="/dashboard" className={btn("soft", "lg", "mt-3 w-full")}>Sifarişlərim</Link>
         </div>
       </Container>

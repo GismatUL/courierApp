@@ -57,6 +57,8 @@ class TrackingResource extends ApiResource
             'cancel_reason' => $this->owner ? $order->cancel_reason : null,
             'total' => $this->owner ? $order->total : null,
             'payment_method' => $this->owner ? $order->payment_method : null,
+            'payment_status' => $this->owner ? $order->payment_status : null,
+            'can_pay' => $this->owner && $order->payment_status === 'pending' && $order->status !== OrderStatus::Cancelled,
             'rating' => $this->owner && $order->rating ? ['stars' => $order->rating->stars, 'comment' => $order->rating->comment] : null,
             'can_rate' => $this->owner && $order->status === OrderStatus::Delivered && ! $order->rating,
         ];
