@@ -82,7 +82,21 @@ export type City = { id: number; name: string; region: string; popular: boolean 
 export type FaqItem = { id: number; question: string; question_short: string | null; answer: string; answer_short: string | null };
 export type AccountType = "individual" | "business";
 export type Notifications = { sms: boolean; email: boolean; promo: boolean };
-export type Client = { id: number; type: AccountType; name: string | null; phone: string; email: string | null; has_password: boolean; notifications: Notifications; created_at: string };
+export type TeamRole = "admin" | "operator" | "finance";
+export type Ability = "orders.read" | "orders.write" | "addresses" | "team" | "api_keys" | "invoices" | "wallet.read" | "wallet.write";
+export type Client = {
+  id: number; type: AccountType; name: string | null; phone: string; email: string | null; has_password: boolean; notifications: Notifications; created_at: string;
+  /** Set for a team member: the business they act for. */
+  business: { id: number; name: string | null } | null;
+  role: TeamRole | null; abilities: Ability[];
+};
+export type TeamMember = { id: number; name: string | null; phone: string; role: TeamRole; role_label: string; is_owner: boolean; last_login_at: string | null };
+export type ApiKey = { id: number; name: string; hint: string; last_used_at: string | null; created_at: string; token?: string };
+export type InvoiceSummary = { number: string; period: string; orders_count: number; total: string; totals_by_method: Record<string, string>; issued_at: string };
+export type Invoice = InvoiceSummary & {
+  client: { name: string | null; phone: string; email: string | null };
+  orders: { tracking_id: string; delivered_at: string | null; from: string | null; to: string; vehicle: string; payment_method: string; total: string }[];
+};
 export type Address = {
   id: number; label: string | null; address: string; latitude: number | null; longitude: number | null;
   entrance: string | null; floor: string | null; apartment: string | null; contact_name: string | null; contact_phone: string | null; note: string | null;

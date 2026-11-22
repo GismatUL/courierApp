@@ -43,6 +43,7 @@ return [
             ['label' => 'Kuryer müraciətləri', 'route' => 'admin.courier-applications.index', 'permission' => 'courier_application_read'],
             ['label' => 'Tariflər', 'route' => 'admin.tariffs.index', 'permission' => 'pricing_read'],
             ['label' => 'Promokodlar', 'route' => 'admin.promo-codes.index', 'permission' => 'promo_code_read'],
+            ['label' => 'Hesab-fakturalar', 'route' => 'admin.website-invoices.index', 'permission' => 'website_invoice_read'],
             ['label' => 'Şəhərlər', 'route' => 'admin.website.cities', 'permission' => 'website_content_read'],
             ['label' => 'FAQ', 'route' => 'admin.website.faq', 'permission' => 'website_content_read'],
         ]],

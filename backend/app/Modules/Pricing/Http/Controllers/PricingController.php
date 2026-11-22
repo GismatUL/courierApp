@@ -33,7 +33,7 @@ class PricingController
     /** A signed-in client gets per-client promo limits checked; guests can quote too. */
     public function quote(QuoteRequest $request, QuoteService $quotes): JsonResponse
     {
-        $quote = $quotes->quote($request->validated(), $request->user('sanctum'));
+        $quote = $quotes->quote($request->validated(), $request->user('sanctum')?->account());
 
         return response()->json(['data' => array_diff_key($quote, array_flip(['promo_code', 'discount']))]);
     }

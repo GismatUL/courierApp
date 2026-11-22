@@ -4,26 +4,29 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
 import { StatusBadge, btn, type StatusTone, Chevron, SelectChevron } from "@/components/ui";
-import { ApiError, apiDownload, apiGet, apiGetPage, apiPost, apiSend, errorText, type Address, type Client, type Notifications, type Order, type OrderStats, type OrderStatus, type Page } from "@/lib/api";
+import { ApiError, apiDownload, apiGet, apiGetPage, apiPost, apiSend, errorText, type Ability, type Address, type Client, type Notifications, type Order, type OrderStats, type OrderStatus, type Page } from "@/lib/api";
 import { azn } from "@/lib/pricing";
 import { useI18n, type Lang } from "@/lib/i18n";
-import { Panel, SoonPanel, pill } from "./Panel";
+import { Panel, pill } from "./Panel";
 import { ProfilePanel } from "./ProfilePanel";
+import { ApiKeysPanel, InvoicesList, TeamPanel } from "./BusinessPanels";
 import { draftFromOrder, saveDraft } from "@/lib/orderDraft";
 
 /* Figma frame "04 · Müştəri kabineti" (2:20239): own app layout, no site header/footer. */
 
-/** API keys and team exist only for business accounts. */
-function nav(business: boolean): [string, string][] {
-  return [
-    ["◈  Sifarişlər", "#orders"],
-    ["＋  Yeni sifariş", "/order"],
-    ["⌖  Ünvanlar", "#addresses"],
-    ["₼  Balans və hesablar", "#balance"],
-    ...(business ? ([["{ }  API açarları", "#api"], ["♧  Komanda", "#team"]] as [string, string][]) : []),
-    ["☺  Profil", "#profile"],
-    ["⚙  Bildirişlər", "#notifications"],
+/** Sections follow the signed-in person's abilities (team role); API keys and team exist only for business admins. */
+function nav(can: (a: Ability) => boolean): [string, string][] {
+  const items: [string, string, boolean][] = [
+    ["◈  Sifarişlər", "#orders", true],
+    ["＋  Yeni sifariş", "/order", can("orders.write")],
+    ["⌖  Ünvanlar", "#addresses", can("addresses")],
+    ["₼  Balans və hesablar", "#balance", can("wallet.read") || can("invoices")],
+    ["{ }  API açarları", "#api", can("api_keys")],
+    ["♧  Komanda", "#team", can("team")],
+    ["☺  Profil", "#profile", true],
+    ["⚙  Bildirişlər", "#notifications", true],
   ];
+  return items.filter(([, , show]) => show).map(([label, href]) => [label, href]);
 }
 
 /** API statuses → the design's four badge colours. */
@@ -72,7 +75,7 @@ export default function DashboardPage() {
       .then((c) => {
         setMe(c);
         setNotify(c.notifications);
-        return apiGet<Address[]>("/addresses", { lang }).then(setAddresses);
+        if (c.abilities.includes("addresses")) return apiGet<Address[]>("/addresses", { lang, revalidate: 0 }).then(setAddresses);
       })
       .catch((e) => (e instanceof ApiError && e.status === 401 ? router.replace("/login") : setError(errorText(e, lang))));
   }, [lang, router]);
@@ -128,6 +131,7 @@ export default function DashboardPage() {
 
   const display = me?.name ?? me?.phone ?? "";
   const business = me?.type === "business";
+  const can = (a: Ability) => !!me?.abilities.includes(a);
 
   // Orders of the signed-in client (GET /orders, filtered on the server; search waits 300 ms after typing).
   const filters = () => {
@@ -182,7 +186,7 @@ export default function DashboardPage() {
       <nav className="flex shrink-0 flex-col gap-5 rounded-3xl bg-night p-6 lg:sticky lg:top-6 lg:h-[calc(100vh-48px)] lg:w-[232px]">
         <Link href="/" className="text-[26px] font-bold text-white">Kuryer.net↗</Link>
         <p className="text-[11px] font-semibold text-[#98B2D4]">{me?.type === "individual" ? "ŞƏXSİ KABİNET" : "BİZNES KABİNETİ"}</p>
-        {nav(business).map(([label, href], i) => (
+        {nav(can).map(([label, href], i) => (
           <Link key={href} href={href} className={clsx("whitespace-pre rounded-xl p-3 text-[15px] font-medium text-white", i === 0 ? "bg-brand-500" : "hover:bg-card/10")}>
             {label}
           </Link>
@@ -206,9 +210,12 @@ export default function DashboardPage() {
         <div className="flex flex-col gap-4 md:flex-row md:items-start">
           <div className="flex flex-col gap-4 md:w-[820px] md:shrink-0">
             <h1 className="text-[30px] font-bold text-ink md:text-[36px]">Sifarişləriniz, bir yerdə.</h1>
-            <p className="text-[15px] text-muted">{me?.name ? `Salam, ${me.name.split(" ")[0]}.` : "Salam!"}</p>
+            <p className="text-[15px] text-muted">
+              {me?.name ? `Salam, ${me.name.split(" ")[0]}.` : "Salam!"}
+              {me?.business && ` ${me.business.name ?? "Biznes hesabı"} komandasındasınız.`}
+            </p>
           </div>
-          <Link href="/order" className={btn("accent", "lg", "w-full whitespace-pre md:w-[300px] md:self-start")}>{"+  Yeni sifariş"}</Link>
+          {can("orders.write") && <Link href="/order" className={btn("accent", "lg", "w-full whitespace-pre md:w-[300px] md:self-start")}>{"+  Yeni sifariş"}</Link>}
         </div>
 
         {/* Metrics 2:21588 */}
@@ -259,7 +266,9 @@ export default function DashboardPage() {
                   <span role="cell">{when(o.created_at)}</span>
                   <span role="cell"><StatusBadge tone={TONE[o.status.code]} className="w-full">{o.status.label}</StatusBadge></span>
                   <span role="cell" className="font-semibold">{azn(parseFloat(o.total))}</span>
-                  {o.can_cancel ? (
+                  {!can("orders.write") ? (
+                    <Link role="cell" href={`/tracking?id=${o.tracking_id}`} className="whitespace-pre text-link">{"İzlə  ↗"}</Link>
+                  ) : o.can_cancel ? (
                     <button role="cell" type="button" onClick={() => cancelOrder(o.tracking_id)} className="whitespace-pre text-left text-link">{"Ləğv et  ✕"}</button>
                   ) : (
                     <button role="cell" type="button" onClick={() => repeatOrder(o)} className="whitespace-pre text-left text-link">{"Təkrarla  ↻"}</button>
@@ -280,6 +289,7 @@ export default function DashboardPage() {
         </section>
 
         <div className="grid items-start gap-6 md:grid-cols-2">
+          {can("addresses") && (
           <Panel id="addresses" title="Saxlanmış ünvanlar">
             {addresses.map((a) =>
               editing === a.id ? (
@@ -313,12 +323,18 @@ export default function DashboardPage() {
               <button type="button" onClick={() => setAdding(true)} className="text-left text-sm font-semibold text-link">+ Yeni ünvan əlavə et</button>
             )}
           </Panel>
-          <SoonPanel id="balance" title={business ? "Balans və hesab-fakturalar" : "Balans"} text={business ? "Şirkət balansı, onu artırmaq və aylıq hesab-fakturalar burada olacaq." : "Balansınız və onu artırmaq imkanı burada olacaq."} />
+          )}
+          {(can("wallet.read") || can("invoices")) && (
+            <Panel id="balance" title={can("invoices") ? "Balans və hesab-fakturalar" : "Balans"}>
+              <p className="text-sm text-muted">Balans və onu artırmaq imkanı tezliklə burada olacaq.</p>
+              {can("invoices") && <InvoicesList lang={lang} />}
+            </Panel>
+          )}
         </div>
-        {business && (
+        {(can("api_keys") || can("team")) && me && (
           <div className="grid items-start gap-6 md:grid-cols-2">
-            <SoonPanel id="api" title="API açarları" text="Sifarişləri öz sisteminizdən yaratmaq üçün API açarları burada olacaq." />
-            <SoonPanel id="team" title="Komanda üzvləri" text="Əməkdaşlarınızı dəvət edib hesaba giriş verə biləcəksiniz." />
+            {can("api_keys") && <ApiKeysPanel lang={lang} />}
+            {can("team") && <TeamPanel lang={lang} meId={me.id} />}
           </div>
         )}
         {me && <ProfilePanel me={me} lang={lang} onSaved={setMe} />}

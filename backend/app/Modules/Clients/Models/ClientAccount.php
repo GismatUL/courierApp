@@ -3,8 +3,11 @@
 namespace App\Modules\Clients\Models;
 
 use App\Modules\Clients\Enums\AccountType;
+use App\Modules\Clients\Enums\TeamRole;
+use App\Modules\Merchants\Models\Merchant;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Laravel\Sanctum\HasApiTokens;
@@ -24,6 +27,7 @@ class ClientAccount extends Authenticatable
     {
         return [
             'type' => AccountType::class,
+            'team_role' => TeamRole::class,
             'password' => 'hashed',
             'notifications' => 'array',
             'status' => 'boolean',
@@ -46,5 +50,58 @@ class ClientAccount extends Authenticatable
     public function addresses(): HasMany
     {
         return $this->hasMany(ClientAddress::class);
+    }
+
+    /** The business account this member acts for. */
+    public function business(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'business_id');
+    }
+
+    public function members(): HasMany
+    {
+        return $this->hasMany(self::class, 'business_id');
+    }
+
+    public function merchant(): BelongsTo
+    {
+        return $this->belongsTo(Merchant::class);
+    }
+
+    /** The account that owns orders, addresses, invoices and the wallet: the business for a member, else itself. */
+    public function account(): self
+    {
+        return $this->business_id ? ($this->business ?? $this) : $this;
+    }
+
+    public function accountId(): int
+    {
+        return $this->business_id ?? $this->id;
+    }
+
+    public function isBusiness(): bool
+    {
+        return $this->account()->type === AccountType::Business;
+    }
+
+    /** Owner of a business → Admin; member → their role; personal account → null. */
+    public function effectiveRole(): ?TeamRole
+    {
+        if ($this->business_id) {
+            return $this->team_role ?? TeamRole::Operator;
+        }
+
+        return $this->type === AccountType::Business ? TeamRole::Admin : null;
+    }
+
+    /** @return list<string> */
+    public function abilities(): array
+    {
+        return $this->effectiveRole()?->abilities() ?? TeamRole::INDIVIDUAL;
+    }
+
+    public function mayDo(string $ability): bool
+    {
+        return in_array($ability, $this->abilities(), true);
     }
 }

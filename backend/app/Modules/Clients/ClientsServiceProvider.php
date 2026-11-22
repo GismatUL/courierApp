@@ -2,6 +2,7 @@
 
 namespace App\Modules\Clients;
 
+use App\Modules\Clients\Http\Middleware\ClientCan;
 use App\Shared\Providers\ModuleServiceProvider;
 use App\Shared\Sms\LogSmsGateway;
 use App\Shared\Sms\SmsGateway;
@@ -27,6 +28,8 @@ class ClientsServiceProvider extends ModuleServiceProvider
     public function boot(): void
     {
         parent::boot();
+
+        $this->app['router']->aliasMiddleware('client.can', ClientCan::class);
 
         // Per address, on top of the per-number limits in OneTimeCodes and ClientAuth.
         RateLimiter::for('client-otp', fn (Request $request) => [

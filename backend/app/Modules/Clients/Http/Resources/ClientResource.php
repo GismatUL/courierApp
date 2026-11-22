@@ -13,7 +13,11 @@ class ClientResource extends ApiResource
     {
         return [
             'id' => $this->id,
-            'type' => $this->type->value,
+            // A team member works in the business's cabinet, so the account's type is the one that counts.
+            'type' => $this->account()->type->value,
+            'business' => $this->business_id ? ['id' => $this->business_id, 'name' => $this->account()->name] : null,
+            'role' => $this->effectiveRole()?->value,
+            'abilities' => $this->abilities(),
             'name' => $this->name,
             'phone' => $this->phone,
             'email' => $this->email,

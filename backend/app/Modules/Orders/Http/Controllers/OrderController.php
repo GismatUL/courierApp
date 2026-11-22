@@ -137,7 +137,7 @@ class OrderController
 
     private function own(Request $request): Builder
     {
-        return Order::query()->where('client_account_id', $request->user()->id);
+        return Order::query()->where('client_account_id', $request->user()->accountId());
     }
 
     private function find(Request $request, string $trackingId): Order

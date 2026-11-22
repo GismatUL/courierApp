@@ -2,14 +2,18 @@
 
 namespace App\Modules\Orders;
 
+use App\Modules\Orders\Console\IssueClientInvoices;
 use App\Shared\Providers\ModuleServiceProvider;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 
 /** On-demand website orders: placement, client list, admin dispatch and status workflow. */
 class OrdersServiceProvider extends ModuleServiceProvider
 {
+    protected array $commands = [IssueClientInvoices::class];
+
     protected function module(): string
     {
         return 'Orders';
@@ -18,6 +22,10 @@ class OrdersServiceProvider extends ModuleServiceProvider
     public function boot(): void
     {
         parent::boot();
+
+        // Monthly statements of business accounts, for the previous month.
+        $this->app->booted(fn () => $this->app->make(Schedule::class)
+            ->command('orders:issue-invoices')->monthlyOn(1, '03:00')->timezone('Asia/Baku')->withoutOverlapping());
 
         RateLimiter::for('client-orders', fn (Request $request) => [
             Limit::perMinute(10)->by('min:'.($request->user()?->getAuthIdentifier() ?? $request->ip())),

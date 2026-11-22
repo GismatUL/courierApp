@@ -7,4 +7,8 @@ return [
         'website_order_dispatch' => 'Kuryer təyin etmək və status dəyişmək',
         'website_order_cancel' => 'Ləğv etmək',
     ]],
+    'website_invoice' => ['label' => 'Sayt: biznes hesab-fakturaları', 'keys' => [
+        'website_invoice_read' => 'Oxumaq',
+        'website_invoice_create' => 'Aylıq hesab-faktura yaratmaq',
+    ]],
 ];

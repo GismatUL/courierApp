@@ -22,7 +22,7 @@ class TrackingController
         $client = $request->user('sanctum');
         $owner = $client instanceof ClientAccount
             && $client->status
-            && $client->id === $order->client_account_id
+            && $client->accountId() === $order->client_account_id
             && (! $request->hasSession() || $auth->sessionMatchesPassword($request, $client));
 
         return new TrackingResource($order, $owner);
@@ -31,7 +31,7 @@ class TrackingController
     /** The owner's delivery photo. */
     public function proof(Request $request, string $trackingId): StreamedResponse
     {
-        $order = $this->load(Order::query()->where('client_account_id', $request->user()->id), $trackingId);
+        $order = $this->load(Order::query()->where('client_account_id', $request->user()->accountId()), $trackingId);
 
         return PrivateFile::response(OrderWorkflow::PROOF_DISK, $order->proof_photo_path, "teslim-{$order->tracking_id}");
     }
@@ -42,7 +42,7 @@ class TrackingController
             'stars' => ['required', 'integer', 'between:1,5'],
             'comment' => ['nullable', 'string', 'max:1000'],
         ]);
-        $order = $this->load(Order::query()->where('client_account_id', $request->user()->id), $trackingId);
+        $order = $this->load(Order::query()->where('client_account_id', $request->user()->accountId()), $trackingId);
 
         $ratings->rate($order, $request->user(), $data['stars'], $data['comment'] ?? null);
 

@@ -16,21 +16,21 @@ class AddressController
 
     public function index(Request $request): AnonymousResourceCollection
     {
-        return AddressResource::collection($request->user()->addresses()->latest('id')->get());
+        return AddressResource::collection($request->user()->account()->addresses()->latest('id')->get());
     }
 
     public function store(AddressRequest $request)
     {
-        if ($request->user()->addresses()->count() >= self::LIMIT) {
+        if ($request->user()->account()->addresses()->count() >= self::LIMIT) {
             throw ValidationException::withMessages(['address' => __('Ən çox :count ünvan saxlamaq olar.', ['count' => self::LIMIT])]);
         }
 
-        return (new AddressResource($request->user()->addresses()->create($request->validated())))->response()->setStatusCode(201);
+        return (new AddressResource($request->user()->account()->addresses()->create($request->validated())))->response()->setStatusCode(201);
     }
 
     public function update(AddressRequest $request, int $address): AddressResource
     {
-        $record = $request->user()->addresses()->findOrFail($address);
+        $record = $request->user()->account()->addresses()->findOrFail($address);
         // PUT replaces the address: optional fields left out are cleared.
         $record->update([...array_fill_keys(array_keys($request->rules()), null), ...$request->validated()]);
 
@@ -39,7 +39,7 @@ class AddressController
 
     public function destroy(Request $request, int $address): Response
     {
-        $request->user()->addresses()->findOrFail($address)->delete();
+        $request->user()->account()->addresses()->findOrFail($address)->delete();
 
         return response()->noContent();
     }

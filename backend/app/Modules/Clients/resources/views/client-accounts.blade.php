@@ -25,6 +25,7 @@
             <th class="px-4 py-3">Telefon</th>
             <th class="px-4 py-3">Email</th>
             <th class="px-4 py-3">Növ</th>
+            <th class="px-4 py-3">Merçant / komanda</th>
             <th class="px-4 py-3">Ünvanlar</th>
             <th class="px-4 py-3">Qeydiyyat</th>
             <th class="px-4 py-3">Son giriş</th>
@@ -39,6 +40,25 @@
                 <td class="whitespace-nowrap px-4 py-3">{{ $account->phone }}</td>
                 <td class="px-4 py-3">{{ $account->email ?? '—' }}</td>
                 <td class="px-4 py-3">{{ $account->type->label() }}</td>
+                <td class="px-4 py-3">
+                    @if ($account->business_id)
+                        <span class="text-muted">{{ $account->team_role?->label() }} · {{ $account->business?->name ?? '#'.$account->business_id }}</span>
+                    @elseif ($account->type === \App\Modules\Clients\Enums\AccountType::Business)
+                        @if ($this->can('update'))
+                            <x-admin.select id="merchant-{{ $account->id }}" aria-label="Merçant" placeholder="— bağlı deyil —"
+                                            wire:change="linkMerchant({{ $account->id }}, $event.target.value)">
+                                @foreach ($merchants as $id => $merchantName)
+                                    <option value="{{ $id }}" @selected($account->merchant_id === $id)>{{ $merchantName }}</option>
+                                @endforeach
+                            </x-admin.select>
+                        @else
+                            {{ $account->merchant?->business_name ?? '—' }}
+                        @endif
+                        @if ($account->members_count)<span class="text-xs text-muted">{{ $account->members_count }} üzv</span>@endif
+                    @else
+                        <span class="text-muted">—</span>
+                    @endif
+                </td>
                 <td class="px-4 py-3">{{ $account->addresses_count }}</td>
                 <td class="whitespace-nowrap px-4 py-3 text-muted">{{ $account->created_at->timezone('Asia/Baku')->format('d.m.Y H:i') }}</td>
                 <td class="whitespace-nowrap px-4 py-3 text-muted">{{ $account->last_login_at?->timezone('Asia/Baku')->format('d.m.Y H:i') ?? '—' }}</td>

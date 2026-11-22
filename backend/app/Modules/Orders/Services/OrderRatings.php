@@ -15,7 +15,7 @@ class OrderRatings
 {
     public function rate(Order $order, ClientAccount $client, int $stars, ?string $comment): OrderRating
     {
-        if ($order->client_account_id !== $client->id) {
+        if ($order->client_account_id !== $client->accountId()) {
             abort(404);
         }
 
@@ -32,7 +32,7 @@ class OrderRatings
         try {
             // Own savepoint: a concurrent duplicate must not abort a surrounding PostgreSQL transaction.
             return DB::transaction(fn () => $order->rating()->create([
-                'client_account_id' => $client->id,
+                'client_account_id' => $order->client_account_id,
                 'delivery_man_id' => $order->delivery_man_id,
                 'stars' => $stars,
                 'comment' => $comment !== null && trim($comment) !== '' ? trim($comment) : null,
