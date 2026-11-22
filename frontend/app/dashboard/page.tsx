@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
@@ -7,18 +7,23 @@ import { StatusBadge, btn, type StatusTone, Chevron, SelectChevron } from "@/com
 import { ApiError, apiGet, apiGetPage, apiPost, apiSend, errorText, type Address, type Client, type Notifications, type Order, type OrderStats, type OrderStatus, type Page } from "@/lib/api";
 import { azn } from "@/lib/pricing";
 import { useI18n, type Lang } from "@/lib/i18n";
+import { Panel, SoonPanel, pill } from "./Panel";
+import { ProfilePanel } from "./ProfilePanel";
 
 /* Figma frame "04 · Müştəri kabineti" (2:20239): own app layout, no site header/footer. */
 
-const NAV = [
-  ["◈  Sifarişlər", "#orders"],
-  ["＋  Yeni sifariş", "/order"],
-  ["⌖  Ünvanlar", "#addresses"],
-  ["₼  Balans və hesablar", "#balance"],
-  ["{ }  API açarları", "#api"],
-  ["♧  Komanda", "#team"],
-  ["⚙  Bildirişlər", "#notifications"],
-] as const;
+/** API keys and team exist only for business accounts. */
+function nav(business: boolean): [string, string][] {
+  return [
+    ["◈  Sifarişlər", "#orders"],
+    ["＋  Yeni sifariş", "/order"],
+    ["⌖  Ünvanlar", "#addresses"],
+    ["₼  Balans və hesablar", "#balance"],
+    ...(business ? ([["{ }  API açarları", "#api"], ["♧  Komanda", "#team"]] as [string, string][]) : []),
+    ["☺  Profil", "#profile"],
+    ["⚙  Bildirişlər", "#notifications"],
+  ];
+}
 
 /** API statuses → the design's four badge colours. */
 const TONE: Record<OrderStatus, StatusTone> = { searching: "searching", assigned: "onway", picked_up: "onway", delivered: "delivered", cancelled: "cancelled" };
@@ -41,15 +46,6 @@ const short = (address: string | undefined) => (address ?? "").split(",")[0];
 const COLS = ["Sifariş", "Marşrut", "Tarix", "Status", "Məbləğ", "Əməliyyat"];
 const GRID = "grid grid-cols-[130fr_316fr_150fr_140fr_130fr_142fr] gap-4";
 
-function Panel({ id, title, children, className }: { id?: string; title: string; children: ReactNode; className?: string }) {
-  return (
-    <section id={id} className={clsx("flex scroll-mt-6 flex-col gap-5 rounded-3xl bg-card p-6", className)}>
-      <h2 className="text-[22px] font-bold text-ink">{title}</h2>
-      {children}
-    </section>
-  );
-}
-const pill = "rounded-3xl bg-surface p-3 text-[13px] font-medium text-ink outline-none";
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -114,6 +110,7 @@ export default function DashboardPage() {
   };
 
   const display = me?.name ?? me?.phone ?? "";
+  const business = me?.type === "business";
 
   // Orders of the signed-in client (GET /orders, filtered on the server; search waits 300 ms after typing).
   useEffect(() => {
@@ -147,7 +144,7 @@ export default function DashboardPage() {
       <nav className="flex shrink-0 flex-col gap-5 rounded-3xl bg-night p-6 lg:sticky lg:top-6 lg:h-[calc(100vh-48px)] lg:w-[232px]">
         <Link href="/" className="text-[26px] font-bold text-white">Kuryer.net↗</Link>
         <p className="text-[11px] font-semibold text-[#98B2D4]">{me?.type === "individual" ? "ŞƏXSİ KABİNET" : "BİZNES KABİNETİ"}</p>
-        {NAV.map(([label, href], i) => (
+        {nav(business).map(([label, href], i) => (
           <Link key={href} href={href} className={clsx("whitespace-pre rounded-xl p-3 text-[15px] font-medium text-white", i === 0 ? "bg-brand-500" : "hover:bg-card/10")}>
             {label}
           </Link>
@@ -182,7 +179,7 @@ export default function DashboardPage() {
             ["Bu gün", String(stats?.today ?? "—"), stats ? `${stats.today_delivered} çatdırılıb · ${stats.today_open} aktiv` : " "],
             ["Bu ay", String(stats?.month ?? "—"), "sifariş"],
             // Balance arrives with the payments step.
-            ["Şirkət balansı", "320,00 ₼", "Balansı artır  ↗"],
+            [business ? "Şirkət balansı" : "Balans", "—", "Tezliklə"],
           ].map(([t, v, d]) => (
             <div key={t} className="flex flex-col gap-5 rounded-3xl bg-card p-6">
               <p className="text-sm font-medium text-muted">{t}</p>
@@ -266,25 +263,15 @@ export default function DashboardPage() {
               <button type="button" onClick={() => setAdding(true)} className="text-left text-sm font-semibold text-link">+ Yeni ünvan əlavə et</button>
             )}
           </Panel>
-          <Panel id="balance" title="Balans və hesab-fakturalar">
-            <p className="whitespace-pre text-[22px] font-semibold text-link">{"Mövcud balans    320,00 ₼"}</p>
-            <p className="text-sm text-muted">INV-1126 · Noyabr 2026 · 842,60 ₼<br />Müqavilə № B-2026-014</p>
-            <button type="button" className={btn("soft", "lg", "w-full whitespace-pre")}>{"Hesab-fakturanı yüklə  ↓"}</button>
-          </Panel>
+          <SoonPanel id="balance" title={business ? "Balans və hesab-fakturalar" : "Balans"} text={business ? "Şirkət balansı, onu artırmaq və aylıq hesab-fakturalar burada olacaq." : "Balansınız və onu artırmaq imkanı burada olacaq."} />
         </div>
-        <div className="grid items-start gap-6 md:grid-cols-2">
-          <Panel id="api" title="API açarları">
-            <p className="text-[15px] font-medium text-ink">İstehsal açarı<br /><code className="font-sans">yt_live_••••••••••••••8f2a</code></p>
-            <p className="text-[13px] text-muted">Son istifadə: bu gün, 14:02<br />Açarı yenilə · API sənədləri ↗</p>
-            <button type="button" className={btn("soft", "lg", "w-full whitespace-pre")}>{"+  Yeni açar yarat"}</button>
-          </Panel>
-          <Panel id="team" title="Komanda üzvləri">
-            {["Rəşad Əliyev · Administrator", "Aysel Quliyeva · Operator", "Murad Həsənli · Maliyyə"].map((m) => (
-              <p key={m} className="text-sm font-medium text-ink">{m}</p>
-            ))}
-            <button type="button" className={btn("soft", "lg", "w-full whitespace-pre")}>{"+  Üzv dəvət et"}</button>
-          </Panel>
-        </div>
+        {business && (
+          <div className="grid items-start gap-6 md:grid-cols-2">
+            <SoonPanel id="api" title="API açarları" text="Sifarişləri öz sisteminizdən yaratmaq üçün API açarları burada olacaq." />
+            <SoonPanel id="team" title="Komanda üzvləri" text="Əməkdaşlarınızı dəvət edib hesaba giriş verə biləcəksiniz." />
+          </div>
+        )}
+        {me && <ProfilePanel me={me} lang={lang} onSaved={setMe} />}
         <Panel id="notifications" title="Bildiriş parametrləri">
           <div className="grid gap-6 md:grid-cols-3 md:items-start">
             {([["sms", "Sifariş statusları · SMS"], ["email", "Hesab-fakturalar · E-poçt"], ["promo", "Kampaniya xəbərləri"]] as const).map(([k, l]) => (
