@@ -165,8 +165,9 @@ export default function OrderPage() {
           <CheckCircle2 className="mx-auto text-emerald-500" size={56} />
           <h1 className="mt-4 text-[30px] font-bold leading-[1.4]">Sifariş qəbul edildi</h1>
           <p className="mt-2 text-muted">Sifariş nömrəsi <b className="text-ink">#{placed.tracking_id}</b> · {azn(amount(placed.total))}</p>
-          <p className="mt-1 text-muted">{placed.status.label}. Statusu kabinetinizdə izləyə bilərsiniz.</p>
-          <Link href="/dashboard" className={btn("accent", "lg", "mt-6 w-full")}>Sifarişlərim&nbsp;&nbsp;→</Link>
+          <p className="mt-1 text-muted">{placed.status.label}. İzləmə linkini alıcıya da göndərə bilərsiniz.</p>
+          <Link href={`/tracking?id=${placed.tracking_id}`} className={btn("accent", "lg", "mt-6 w-full")}>Sifarişi izlə&nbsp;&nbsp;→</Link>
+          <Link href="/dashboard" className={btn("soft", "lg", "mt-3 w-full")}>Sifarişlərim</Link>
         </div>
       </Container>
     );

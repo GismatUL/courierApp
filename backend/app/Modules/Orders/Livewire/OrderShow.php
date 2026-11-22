@@ -11,12 +11,14 @@ use App\Shared\Livewire\Concerns\Toasts;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
 
 /** One website order: route, price, history, and the dispatch actions its status allows. */
 #[Title('Sifariş')]
 class OrderShow extends Component
 {
-    use HasAbilities, Toasts;
+    use HasAbilities, Toasts, WithFileUploads;
 
     #[Locked]
     public int $orderId;
@@ -26,6 +28,11 @@ class OrderShow extends Component
     public string $note = '';
 
     public bool $showCancel = false;
+
+    public string $receivedBy = '';
+
+    /** @var TemporaryUploadedFile|null delivery photo */
+    public $proof = null;
 
     public function mount(Order $order): void
     {
@@ -69,7 +76,14 @@ class OrderShow extends Component
     public function deliver(OrderWorkflow $workflow): void
     {
         $this->authorizeAction('dispatch');
-        $workflow->deliver($this->order(), auth()->user());
+        $this->validate([
+            'receivedBy' => ['nullable', 'string', 'max:100'],
+            'proof' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:5120'],
+        ], ['proof.mimes' => 'Yalnız JPG, PNG və ya WEBP şəkil yükləmək olar.', 'proof.mimetypes' => 'Yalnız JPG, PNG və ya WEBP şəkil yükləmək olar.'],
+            ['receivedBy' => 'Təhvil alan', 'proof' => 'Təhvil fotosu']);
+
+        $workflow->deliver($this->order(), auth()->user(), $this->receivedBy ?: null, $this->proof);
+        $this->reset('receivedBy', 'proof');
         $this->toast('Sifariş çatdırıldı.');
     }
 
@@ -84,7 +98,7 @@ class OrderShow extends Component
 
     public function render()
     {
-        $order = Order::with(['client', 'courier.user', 'stops', 'events.courier.user', 'promoCode'])->findOrFail($this->orderId);
+        $order = Order::with(['client', 'courier.user', 'stops', 'events.courier.user', 'promoCode', 'rating'])->findOrFail($this->orderId);
 
         return view('orders::order-show', [
             'order' => $order,

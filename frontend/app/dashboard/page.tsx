@@ -254,7 +254,7 @@ export default function DashboardPage() {
             <div className="flex flex-col gap-5">
               {rows.map((o) => (
                 <div role="row" key={o.tracking_id} className={clsx(GRID, "items-start py-3 text-[13px] text-ink")}>
-                  <span role="cell" className="font-semibold">#{o.tracking_id}</span>
+                  <Link role="cell" href={`/tracking?id=${o.tracking_id}`} className="font-semibold hover:text-link hover:underline">#{o.tracking_id}</Link>
                   <span role="cell">{`${short(o.stops[0]?.address)} → ${short(o.stops[o.stops.length - 1]?.address)}`}</span>
                   <span role="cell">{when(o.created_at)}</span>
                   <span role="cell"><StatusBadge tone={TONE[o.status.code]} className="w-full">{o.status.label}</StatusBadge></span>

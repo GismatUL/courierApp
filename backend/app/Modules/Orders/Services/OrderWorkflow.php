@@ -8,8 +8,11 @@ use App\Modules\Couriers\Models\Courier;
 use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Events\OrderStatusChanged;
 use App\Modules\Orders\Models\Order;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 /**
  * The only place an order's status changes. Each change locks the order row, checks the allowed arrow
@@ -17,6 +20,9 @@ use Illuminate\Validation\ValidationException;
  */
 class OrderWorkflow
 {
+    /** Private disk of delivery photos (served only through permission-checked controllers). */
+    public const PROOF_DISK = 'local';
+
     public function assign(Order $order, Courier $courier, User $staff): Order
     {
         if (! $courier->user?->status) {
@@ -43,9 +49,24 @@ class OrderWorkflow
         return $this->move($order, OrderStatus::PickedUp, 'staff', $staff->id, fn (Order $o) => $o->picked_up_at = now());
     }
 
-    public function deliver(Order $order, User $staff): Order
+    /** Delivered, with the proof: who received it and, optionally, a photo (stored privately under a generated name). */
+    public function deliver(Order $order, User $staff, ?string $receivedBy = null, ?UploadedFile $photo = null): Order
     {
-        return $this->move($order, OrderStatus::Delivered, 'staff', $staff->id, fn (Order $o) => $o->delivered_at = now());
+        $path = $photo?->store('order-proofs', self::PROOF_DISK);
+
+        try {
+            return $this->move($order, OrderStatus::Delivered, 'staff', $staff->id, function (Order $o) use ($receivedBy, $path) {
+                $o->delivered_at = now();
+                $o->received_by = $receivedBy !== null && trim($receivedBy) !== '' ? trim($receivedBy) : null;
+                $o->proof_photo_path = $path ?: null;
+            });
+        } catch (Throwable $e) {
+            if ($path) {
+                Storage::disk(self::PROOF_DISK)->delete($path);
+            }
+
+            throw $e;
+        }
     }
 
     public function cancelByStaff(Order $order, User $staff, string $reason): Order

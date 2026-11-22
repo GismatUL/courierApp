@@ -122,6 +122,17 @@ export type Order = {
   stops: OrderStop[]; courier: { name: string | null; car_type: string | null } | null; cancel_reason: string | null;
   created_at: string; assigned_at: string | null; picked_up_at: string | null; delivered_at: string | null; cancelled_at: string | null;
 };
+/** GET /track/{id}: public tracking; contacts, price, proof and rating only for the signed-in owner. */
+export type Tracking = {
+  tracking_id: string; is_owner: boolean; status: { code: OrderStatus; label: string }; vehicle: Order["vehicle"];
+  steps: { code: OrderStatus; label: string; at: string | null; state: "done" | "current" | "upcoming" | "cancelled" }[];
+  eta: { minutes: number; at: string } | null;
+  stops: (Pick<OrderStop, "position" | "kind" | "address"> & Partial<Omit<OrderStop, "position" | "kind" | "address">>)[];
+  courier: { name: string; car_type: string | null; car_number: string | null; phone: string | null; rating: number | null; deliveries: number } | null;
+  delivered: { at: string | null; received_by: string | null; has_photo: boolean } | null;
+  cancel_reason: string | null; total: string | null; payment_method: string | null;
+  rating: { stars: number; comment: string | null } | null; can_rate: boolean;
+};
 export type OrderStats = { today: number; today_delivered: number; today_open: number; month: number };
 export type Page<T> = { data: T[]; meta: { page: number; per_page: number; total: number; last_page: number } };
 

@@ -32,6 +32,7 @@ Dark mode (Figma frame 14 colors): the ☾/☀ toggle in the header switches it 
 - Login: phone + password → `POST /auth/login`; "SMS kodu ilə" / "Şifrəni unutmusunuz?" → `POST /auth/otp`, then `/login/verify` → `POST /auth/otp/verify` (signs in, or creates the account with the chosen Fərdi/Biznes type). The "Kuryer" tab only points couriers to the app. The SMS screen reads its flow from `sessionStorage` (`saveSmsFlow`).
 - Dashboard: `GET /me` (signed out → `/login`), saved addresses (`/addresses`), notification settings (`PUT /me/notifications`), sign-out, the order table (`GET /orders` with period/status/search, pagination, cancel via `POST /orders/{id}/cancel`) the today / this-month metrics (`GET /orders/stats`) and a Profil section (`app/dashboard/ProfilePanel.tsx`: name and email via `PATCH /me`, set or change the password via `PUT /me/password`; not in the Figma frame). Balance, API keys and team show a "Tezliklə" note (`SoonPanel`) until the business and payments steps; API keys and team are shown to business accounts only.
 - Order form → `POST /orders` with an `Idempotency-Key` (one per filled-in form). Signed out: the form is kept in `sessionStorage` (`order-draft`), the visitor signs in and comes back to `/order` (`afterLogin()` in `lib/api.ts`). Only cash payment is accepted until the payments step.
+- Tracking: `/tracking?id=KN…` ← `GET /track/{id}` (polls every 15 s while a courier has the order; without `id` it shows a lookup form). Owners also get contacts, the price, the delivery photo (`/orders/{id}/proof`) and the rating form (`POST /orders/{id}/rating`). Dashboard tracking ids and the order confirmation link here. The map is still the schematic `BakuMap` and the ETA an estimate (no courier GPS yet).
 - Prices: only the API calculates them. The calculator and the order page call `POST /quote` (`lib/quote.ts` `useQuote`, debounced 300 ms; empty addresses are quoted as the design's sample route); promo codes are checked there and the reason is shown when one does not apply. `/pricing` reads `GET /tariffs` (falls back to `VEHICLES` in `lib/pricing.ts`, which otherwise only holds labels, capacities and max weight).
 
 Leads, applications, cities, FAQ, website accounts, tariffs and promo codes are managed in the admin under **Sayt**. In development SMS codes are written to `backend/storage/logs/laravel.log`.
@@ -41,7 +42,7 @@ Leads, applications, cities, FAQ, website accounts, tariffs and promo codes are 
 - The extras' price tags on the order page (`EXTRAS` in `app/(site)/order/page.tsx`) are still design copy; the charged amounts come from the quote.
 - `lib/data.ts` — FAQ fallback copy; `lib/regions.ts` — city picker list (move to `GET /cities` with the order flow).
 - `components/BakuMap.tsx` is the schematic Figma map; swap for Google Maps / Mapbox / Leaflet.
-- `app/(site)/tracking/page.tsx` — simulated ETA countdown; replace with WebSocket/polling (e.g. Laravel Reverb / Pusher).
-- The city picker still uses `lib/regions.ts`; live tracking (`/tracking`) is still the design mock-up (step 6).
+- `app/(site)/tracking/page.tsx` — polls every 15 s; switch to WebSocket (Laravel Reverb) and a real map when the courier app sends positions.
+- The city picker still uses `lib/regions.ts`.
 
 Brand: **Kuryer.net** (domain `kuryer.net`). Prices, metrics, partner names, legal details (company name, VÖEN) and the promo `[CODE]` are still placeholders.

@@ -23,5 +23,11 @@ class OrdersServiceProvider extends ModuleServiceProvider
             Limit::perMinute(10)->by('min:'.($request->user()?->getAuthIdentifier() ?? $request->ip())),
             Limit::perHour(100)->by('hour:'.($request->user()?->getAuthIdentifier() ?? $request->ip())),
         ]);
+
+        // Public tracking polls every 15 s; this also slows down guessing tracking ids.
+        RateLimiter::for('tracking', fn (Request $request) => [
+            Limit::perMinute(30)->by('min:'.$request->ip()),
+            Limit::perHour(600)->by('hour:'.$request->ip()),
+        ]);
     }
 }

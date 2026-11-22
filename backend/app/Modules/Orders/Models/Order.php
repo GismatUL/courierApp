@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /** An on-demand website order. Created by OrderPlacement, moved through its statuses by OrderWorkflow only. */
 class Order extends Model
@@ -54,6 +55,11 @@ class Order extends Model
     public function stops(): HasMany
     {
         return $this->hasMany(OrderStop::class)->orderBy('position');
+    }
+
+    public function rating(): HasOne
+    {
+        return $this->hasOne(OrderRating::class);
     }
 
     public function events(): HasMany
