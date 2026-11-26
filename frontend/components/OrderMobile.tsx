@@ -17,8 +17,12 @@ export interface OrderMobileProps {
   mode: "fast" | "scheduled"; setMode: (m: "fast" | "scheduled") => void;
   points: MobilePoint[]; update: (i: number, p: Partial<MobilePoint>) => void; addPoint: () => void; removePoint: (i: number) => void;
   weight: number; setWeight: (n: number) => void; maxKg: number;
+  /** Declared value included in the price, e.g. "100" (insurance rule from GET /api/v1/tariffs). */
+  insured: string;
   what: string; setWhat: (s: string) => void; declared: string; setDeclared: (s: string) => void;
   extras: Extras; toggleExtra: (k: keyof Extras) => void;
+  /** Price tag per extra from the admin price list; an extra without one is switched off and hidden. */
+  extraPrices: Partial<Record<keyof Extras, string>>;
   payment: "cash" | "card" | "balance"; setPayment: (p: "cash" | "card" | "balance") => void;
   promo: string; setPromo: (s: string) => void; applyPromo: () => void;
   /** Result of the last promo check, and a quote failure (from POST /api/v1/quote). */
@@ -32,11 +36,11 @@ const SAMPLE = [
   { title: "A  Haradan götürək?", address: "Nizami küçəsi 203, Bakı", window: "Bu gün, 14:00–14:15", name: "Rəşad Əliyev", phone: "+994 50 123 45 67", cash: "Məhsulun pulunu ödə" },
   { title: "B  Hara çatdıraq?", address: "Mərkəzi Bulvar küç. 5, Ağ Şəhər", window: "Bu gün, 14:30–15:00", name: "Aysel Məmmədova", phone: "+994 55 765 43 21", cash: "Alıcıdan nağd pul topla" },
 ];
-const EXTRAS: [keyof Extras, string, string][] = [
-  ["doorToDoor", "Qapıdan qapıya         ", "+1,00 ₼"],
-  ["loaders", "Yükdaşıyan köməkçi    ", "+8,00 ₼-dən"],
-  ["thermalBag", "Termoçanta                ", "+1,50 ₼"],
-  ["sms", "Alıcıya SMS                ", "Pulsuz"],
+const EXTRAS: [keyof Extras, string][] = [
+  ["doorToDoor", "Qapıdan qapıya         "],
+  ["loaders", "Yükdaşıyan köməkçi    "],
+  ["thermalBag", "Termoçanta                "],
+  ["sms", "Alıcıya SMS                "],
 ];
 
 /** Price-sheet rows use space-aligned text in the design (2:23045); known labels keep its exact spacing. */
@@ -130,13 +134,15 @@ export function OrderMobile(p: OrderMobileProps) {
             <BoxField label="Çəki" normalCase><span className="whitespace-pre text-[15px] font-semibold">{`${p.weight} kq  ·  1–${num(p.maxKg, 0).replace(/\B(?=(\d{3})+(?!\d))/g, " ")} kq`}</span></BoxField>
             <input type="range" aria-label="Çəki" min={1} max={p.maxKg} value={p.weight} onChange={(e) => p.setWeight(+e.target.value)} className="figma-range-m" />
             <BoxField label="Bəyan edilmiş dəyər" normalCase><input className={input} inputMode="decimal" value={p.declared} onChange={(e) => p.setDeclared(e.target.value)} placeholder="100,00 ₼" /></BoxField>
-            <p className="whitespace-pre text-[13px] font-medium text-link">{"✓  100 ₼-dək dəyər daxildir"}</p>
+            <p className="whitespace-pre text-[13px] font-medium text-link">{`✓  ${p.insured} ₼-dək dəyər daxildir`}</p>
           </Card>
 
           {/* Extras 2:22997 */}
           <Card>
             <h2 className="text-[23px] font-bold">Əlavə xidmətlər</h2>
-            {EXTRAS.map(([k, l, price]) => {
+            {EXTRAS.map(([k, l]) => {
+              const price = p.extraPrices[k];
+              if (price === undefined) return null;
               const on = k === "loaders" ? p.extras.loaders > 0 : Boolean(p.extras[k]);
               return (
                 <button key={k} type="button" role="checkbox" aria-checked={on} onClick={() => p.toggleExtra(k)} className="whitespace-pre text-left text-sm font-medium">

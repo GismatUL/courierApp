@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { apiPost, errorText, type Quote, type QuoteInput } from "./api";
+import { apiGet, apiPost, errorText, type Quote, type QuoteInput, type Tariffs } from "./api";
+import { num, VEHICLES, type Vehicle } from "./pricing";
 import type { Lang } from "./i18n";
 
 /**
@@ -33,3 +34,42 @@ export function useQuote(input: QuoteInput | null, lang: Lang) {
 
 /** "14.20" → 14.2 for the azn()/num() formatters. */
 export const amount = (v: string | undefined) => (v ? parseFloat(v) : 0);
+
+let tariffsLoad: Promise<Tariffs | null> | null = null;
+
+/** GET /api/v1/tariffs once per page load: the admin's extras, weight limits and insurance rule. Null until loaded or if the API is down. */
+export function useTariffs(): Tariffs | null {
+  const [tariffs, setTariffs] = useState<Tariffs | null>(null);
+  useEffect(() => {
+    tariffsLoad ??= apiGet<Tariffs>("/tariffs").catch(() => {
+      tariffsLoad = null;
+      return null;
+    });
+    let live = true;
+    tariffsLoad.then((t) => live && setTariffs(t));
+    return () => { live = false; };
+  }, []);
+  return tariffs;
+}
+
+const EXTRA_CODES = { doorToDoor: "door_to_door", loaders: "loader", thermalBag: "thermal_bag", sms: "sms" } as const;
+export type ExtraKey = keyof typeof EXTRA_CODES;
+
+/** An extra's price tag from the admin price list ("+1,00 ₼", "Pulsuz"); the design copy until it loads; null = switched off in the admin. */
+export function extraTag(tariffs: Tariffs | null, key: ExtraKey, fallback: string): string | null {
+  if (!tariffs) return fallback;
+  const extra = tariffs.extras.find((e) => e.code === EXTRA_CODES[key]);
+  if (!extra) return null;
+  const price = parseFloat(extra.price);
+  return price ? `+${num(price)} ₼${key === "loaders" ? "-dən" : ""}` : "Pulsuz";
+}
+
+/** A vehicle's weight limit from the admin tariff, else the bundled one. */
+export const maxKgOf = (tariffs: Tariffs | null, vehicle: Vehicle) =>
+  parseFloat(tariffs?.vehicles.find((v) => v.vehicle === vehicle)?.max_kg ?? "") || VEHICLES[vehicle].maxKg;
+
+/** Declared value included in the price ("100"), from the insurance rule; the design's 100 ₼ until it loads. */
+export function insuredUpTo(tariffs: Tariffs | null): string {
+  const value = tariffs ? parseFloat(tariffs.rules.insurance_included_value) : 100;
+  return num(value, Number.isInteger(value) ? 0 : 2);
+}

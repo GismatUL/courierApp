@@ -1,6 +1,6 @@
 # Kuryer.net — Courier delivery frontend (Next.js)
 
-Next.js 14 (App Router) + TypeScript + Tailwind CSS frontend for an on-demand courier platform in Azerbaijan, built pixel-perfect from the Figma design (Inter; blue `#0A6CFF` + amber `#FFB800`). Desktop follows the 1440 frames, below 1024px the 390 mobile frames. Pages live in the `app/(site)` route group (site header/footer); `/dashboard` and `/design-system` have their own layout.
+Next.js 14 (App Router) + TypeScript + Tailwind CSS frontend for an on-demand courier platform in Azerbaijan, built pixel-perfect from the Figma design (Inter; brand red `#C72127`). Desktop follows the 1440 frames, below 1024px the 390 mobile frames. Pages live in the `app/(site)` route group (site header/footer); `/dashboard` and `/design-system` have their own layout.
 
 ## Run
 ```bash
@@ -39,10 +39,8 @@ Leads, applications, cities, FAQ, website accounts, tariffs and promo codes are 
 
 ## Where to plug in the backend
 - Distance: the API's placeholder `DistanceProvider` (backend `Pricing` module) still estimates km from the address strings; bind a Google/Yandex/OSRM implementation there.
-- The extras' price tags on the order page (`EXTRAS` in `app/(site)/order/page.tsx`) are still design copy; the charged amounts come from the quote.
-- `lib/data.ts` — FAQ fallback copy; `lib/regions.ts` — city picker list (move to `GET /cities` with the order flow).
+- The order page reads `GET /tariffs` (`useTariffs()` in `lib/quote.ts`) for the extras' price tags (an extra switched off in the admin is hidden), each vehicle's weight limit and the insured value included in the price; the design copy shows until it loads. Vehicle capacity labels (`VEHICLES[v].capacity`) are still copy.
+- `lib/data.ts` — FAQ fallback copy; `lib/regions.ts` — bundled city list, used until `GET /cities` loads (`usePlaces()`, header city picker and `/pricing`).
 - `components/BakuMap.tsx` is the schematic Figma map; swap for Google Maps / Mapbox / Leaflet.
 - `app/(site)/tracking/page.tsx` — polls every 15 s; switch to WebSocket (Laravel Reverb) and a real map when the courier app sends positions.
-- The city picker still uses `lib/regions.ts`.
-
 Brand: **Kuryer.net** (domain `kuryer.net`). Prices, metrics, partner names, legal details (company name, VÖEN) and the promo `[CODE]` are still placeholders.

@@ -9,7 +9,7 @@ import { BakuMap } from "@/components/BakuMap";
 import { OrderMobile } from "@/components/OrderMobile";
 import { Container, FigmaIcon, btn } from "@/components/ui";
 import { azn, num, VEHICLES, type Vehicle } from "@/lib/pricing";
-import { amount, useQuote } from "@/lib/quote";
+import { amount, extraTag, insuredUpTo, maxKgOf, useQuote, useTariffs } from "@/lib/quote";
 import { ApiError, apiSend, errorText, payOrder, type Order } from "@/lib/api";
 
 import { useI18n } from "@/lib/i18n";
@@ -123,7 +123,15 @@ export default function OrderPage() {
   const price = { lines: (quote?.lines ?? []).map((l) => ({ label: l.label, amount: amount(l.amount) })), total: amount(quote?.total) };
   const promoNote = quote?.promo ? (quote.promo.applied ? "Promokod tətbiq edildi." : (quote.promo.message ?? "")) : "";
   const update = (i: number, p: Partial<Point>) => setPoints((ps) => ps.map((x, j) => (j === i ? { ...x, ...p } : x)));
-  const maxKg = VEHICLES[vehicle].maxKg;
+  const tariffs = useTariffs();
+  const maxKg = maxKgOf(tariffs, vehicle);
+  // The admin may lower a limit: keep the slider inside it.
+  useEffect(() => { setWeight((w) => Math.min(w, maxKg)); }, [maxKg]);
+  const extraList = EXTRAS.flatMap((x) => {
+    const tag = extraTag(tariffs, x.key, x.price);
+    return tag === null ? [] : [{ ...x, price: tag }];
+  });
+  const insured = insuredUpTo(tariffs);
   const from = points[0].address.split(",")[0] || SAMPLE[0].short;
   const to = points[points.length - 1].address.split(",")[0] || SAMPLE[1].short;
 
@@ -186,12 +194,12 @@ export default function OrderPage() {
   return (
     <>
     <OrderMobile
-      vehicle={vehicle} setVehicle={(v) => { setVehicle(v); setWeight((w) => Math.min(w, VEHICLES[v].maxKg)); }}
+      vehicle={vehicle} setVehicle={(v) => { setVehicle(v); setWeight((w) => Math.min(w, maxKgOf(tariffs, v))); }}
       mode={mode} setMode={setMode}
       points={points} update={update} addPoint={() => setPoints((ps) => [...ps, emptyPoint()])} removePoint={(i) => setPoints((ps) => ps.filter((_, j) => j !== i))}
-      weight={weight} setWeight={setWeight} maxKg={maxKg}
+      weight={weight} setWeight={setWeight} maxKg={maxKg} insured={insured}
       what={what} setWhat={setWhat} declared={declared} setDeclared={setDeclared}
-      extras={extras} toggleExtra={(k) => setExtras((e) => (k === "loaders" ? { ...e, loaders: e.loaders ? 0 : 1 } : { ...e, [k]: !e[k] }))}
+      extras={extras} extraPrices={Object.fromEntries(extraList.map((x) => [x.key, x.price]))} toggleExtra={(k) => setExtras((e) => (k === "loaders" ? { ...e, loaders: e.loaders ? 0 : 1 } : { ...e, [k]: !e[k] }))}
       payment={payment} setPayment={setPayment}
       promo={promo} setPromo={setPromo} applyPromo={() => setAppliedPromo(promo)} promoNote={promoNote} quoteError={quoteError}
       km={km} lines={price.lines} total={price.total} from={from} to={to}
@@ -227,7 +235,7 @@ export default function OrderPage() {
                     type="button"
                     key={v}
                     aria-pressed={vehicle === v}
-                    onClick={() => { setVehicle(v); setWeight((w) => Math.min(w, VEHICLES[v].maxKg)); }}
+                    onClick={() => { setVehicle(v); setWeight((w) => Math.min(w, maxKgOf(tariffs, v))); }}
                     className={clsx("flex flex-col items-start gap-3 rounded-xl border p-5 text-left", vehicle === v ? "border-brand-500 bg-brand-surface" : "border-line bg-card")}
                   >
                     <FigmaIcon name={v} />
@@ -285,12 +293,12 @@ export default function OrderPage() {
                 style={{ ["--pct" as string]: `${((weight - 1) / (maxKg - 1)) * 100}%` }}
               />
               <p className="whitespace-pre text-xs text-muted">{`1 kq                                                                                           ${maxKg} kq`}</p>
-              <a href="#" className="whitespace-pre text-[13px] font-medium text-link">{"✓  100 ₼-dək bəyan edilmiş dəyər daxildir. Sığorta şərtləri  ↗"}</a>
+              <a href="#" className="whitespace-pre text-[13px] font-medium text-link">{`✓  ${insured} ₼-dək bəyan edilmiş dəyər daxildir. Sığorta şərtləri  ↗`}</a>
             </StepCard>
 
             {/* 04 · Extras 2:21368 */}
             <StepCard title="04  Əlavə xidmətlər">
-              {EXTRAS.map((x) => {
+              {extraList.map((x) => {
                 const on = x.key === "loaders" ? extras.loaders > 0 : extras[x.key];
                 const toggle = () => setExtras((e) => (x.key === "loaders" ? { ...e, loaders: e.loaders ? 0 : 1 } : { ...e, [x.key]: !e[x.key] }));
                 return (
