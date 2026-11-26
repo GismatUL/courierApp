@@ -73,3 +73,15 @@ export function insuredUpTo(tariffs: Tariffs | null): string {
   const value = tariffs ? parseFloat(tariffs.rules.insurance_included_value) : 100;
   return num(value, Number.isInteger(value) ? 0 : 2);
 }
+
+const kg = (n: number) => (Number.isInteger(n) ? num(n, 0).replace(/\B(?=(\d{3})+(?!\d))/g, " ") : num(n));
+
+/**
+ * Vehicles to offer, with capacity copy from the admin's weight limit ("200 kq-dək"): the active tariffs in the
+ * admin's order. The bundled list until loaded, if the API is down or if every tariff is switched off.
+ */
+export function vehicleOptions(tariffs: Tariffs | null): { vehicle: Vehicle; capacity: string }[] {
+  const active = (tariffs?.vehicles ?? []).filter((v) => v.vehicle in VEHICLES);
+  if (!active.length) return (Object.keys(VEHICLES) as Vehicle[]).map((vehicle) => ({ vehicle, capacity: VEHICLES[vehicle].capacity }));
+  return active.map((v) => ({ vehicle: v.vehicle, capacity: `${kg(maxKgOf(tariffs, v.vehicle))} kq-dək` }));
+}

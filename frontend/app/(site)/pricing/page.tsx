@@ -8,6 +8,7 @@ import { LinkButton, Chevron } from "@/components/ui";
 import { useI18n } from "@/lib/i18n";
 import { usePlaces } from "@/lib/regions";
 import { azn, VEHICLES, type Vehicle } from "@/lib/pricing";
+import { vehicleOptions } from "@/lib/quote";
 
 /* Figma frame "08 · Tariflər" (2:20261). */
 
@@ -28,7 +29,7 @@ export default function PricingPage() {
   useEffect(() => {
     apiGet<Tariffs>("/tariffs", { lang })
       .then((t) => setCards(t.vehicles.map((v) => ({
-        key: v.vehicle, label: VEHICLES[v.vehicle].label, capacity: VEHICLES[v.vehicle].capacity,
+        key: v.vehicle, label: VEHICLES[v.vehicle].label, capacity: vehicleOptions(t).find((o) => o.vehicle === v.vehicle)?.capacity ?? VEHICLES[v.vehicle].capacity,
         base: +v.base, perKm: +v.per_km, perStop: +v.per_stop, perWaitMin: +v.per_wait_min, perKg: +v.per_kg,
       }))))
       .catch(() => {});

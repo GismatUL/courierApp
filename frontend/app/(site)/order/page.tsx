@@ -9,7 +9,7 @@ import { BakuMap } from "@/components/BakuMap";
 import { OrderMobile } from "@/components/OrderMobile";
 import { Container, FigmaIcon, btn } from "@/components/ui";
 import { azn, num, VEHICLES, type Vehicle } from "@/lib/pricing";
-import { amount, extraTag, insuredUpTo, maxKgOf, useQuote, useTariffs } from "@/lib/quote";
+import { amount, extraTag, insuredUpTo, maxKgOf, useQuote, useTariffs, vehicleOptions } from "@/lib/quote";
 import { ApiError, apiSend, errorText, payOrder, type Order } from "@/lib/api";
 
 import { useI18n } from "@/lib/i18n";
@@ -132,6 +132,10 @@ export default function OrderPage() {
     return tag === null ? [] : [{ ...x, price: tag }];
   });
   const insured = insuredUpTo(tariffs);
+  const vehicles = vehicleOptions(tariffs);
+  // A vehicle switched off in the admin (e.g. a repeated old order) falls back to the first one offered.
+  const offered = vehicles.some((o) => o.vehicle === vehicle);
+  useEffect(() => { if (!offered) setVehicle(vehicles[0].vehicle); }, [offered, vehicles]);
   const from = points[0].address.split(",")[0] || SAMPLE[0].short;
   const to = points[points.length - 1].address.split(",")[0] || SAMPLE[1].short;
 
@@ -194,7 +198,7 @@ export default function OrderPage() {
   return (
     <>
     <OrderMobile
-      vehicle={vehicle} setVehicle={(v) => { setVehicle(v); setWeight((w) => Math.min(w, maxKgOf(tariffs, v))); }}
+      vehicle={vehicle} vehicles={vehicles} setVehicle={(v) => { setVehicle(v); setWeight((w) => Math.min(w, maxKgOf(tariffs, v))); }}
       mode={mode} setMode={setMode}
       points={points} update={update} addPoint={() => setPoints((ps) => [...ps, emptyPoint()])} removePoint={(i) => setPoints((ps) => ps.filter((_, j) => j !== i))}
       weight={weight} setWeight={setWeight} maxKg={maxKg} insured={insured}
@@ -230,7 +234,7 @@ export default function OrderPage() {
             {/* 01 · Transport and timing 2:21271 */}
             <StepCard title="01  Nə ilə və nə vaxt?">
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                {(Object.keys(VEHICLES) as Vehicle[]).map((v) => (
+                {vehicles.map(({ vehicle: v, capacity }) => (
                   <button
                     type="button"
                     key={v}
@@ -240,7 +244,7 @@ export default function OrderPage() {
                   >
                     <FigmaIcon name={v} />
                     <span className="text-[15px] font-semibold text-ink">{VEHICLES[v].label}</span>
-                    <span className="text-[13px] text-muted">{VEHICLES[v].capacity}</span>
+                    <span className="text-[13px] text-muted">{capacity}</span>
                   </button>
                 ))}
               </div>

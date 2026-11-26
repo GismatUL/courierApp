@@ -14,6 +14,8 @@ type Extras = { doorToDoor: boolean; loaders: number; thermalBag: boolean; sms: 
 
 export interface OrderMobileProps {
   vehicle: Vehicle; setVehicle: (v: Vehicle) => void;
+  /** Vehicles offered, with capacity copy (`vehicleOptions()` in lib/quote.ts). */
+  vehicles: { vehicle: Vehicle; capacity: string }[];
   mode: "fast" | "scheduled"; setMode: (m: "fast" | "scheduled") => void;
   points: MobilePoint[]; update: (i: number, p: Partial<MobilePoint>) => void; addPoint: () => void; removePoint: (i: number) => void;
   weight: number; setWeight: (n: number) => void; maxKg: number;
@@ -71,7 +73,7 @@ export function OrderMobile(p: OrderMobileProps) {
           <Card>
             <h2 className="text-2xl font-bold">Nə ilə çatdıraq?</h2>
             <div className="grid grid-cols-2 gap-2">
-              {(Object.keys(VEHICLES) as Vehicle[]).map((v) => (
+              {p.vehicles.map(({ vehicle: v, capacity }) => (
                 <button
                   key={v}
                   type="button"
@@ -81,7 +83,7 @@ export function OrderMobile(p: OrderMobileProps) {
                 >
                   <FigmaIcon name={v} />
                   <span className="text-[15px] font-semibold">{VEHICLES[v].label}</span>
-                  <span className="text-[13px] text-muted">{VEHICLES[v].capacity}</span>
+                  <span className="text-[13px] text-muted">{capacity}</span>
                 </button>
               ))}
             </div>

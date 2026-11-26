@@ -1,11 +1,12 @@
 "use client";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Bike, Car, Footprints, Truck } from "lucide-react";
 import Link from "next/link";
 import clsx from "clsx";
 import { btn } from "./ui";
 import { azn, VEHICLES, type Vehicle } from "@/lib/pricing";
 import { apiPost, errorText, type Quote } from "@/lib/api";
+import { useTariffs, vehicleOptions } from "@/lib/quote";
 import { useI18n } from "@/lib/i18n";
 
 /** Quoted when a field is left empty (the design's sample route). */
@@ -32,6 +33,9 @@ export function PriceCalculator() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [vehicle, setVehicle] = useState<Vehicle>("car");
+  const vehicles = vehicleOptions(useTariffs());
+  const offered = vehicles.some((o) => o.vehicle === vehicle);
+  useEffect(() => { if (!offered) setVehicle(vehicles[0].vehicle); }, [offered, vehicles]);
   const [price, setPrice] = useState<number | null>(null);
   const [error, setError] = useState("");
 
@@ -65,7 +69,7 @@ export function PriceCalculator() {
         <fieldset className="rounded-xl border border-line bg-card p-4 leading-[1.4]">
           <legend className="float-left mb-3 w-full text-xs font-semibold uppercase text-muted">{t.vehicle}</legend>
           <div className="clear-both grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {(Object.keys(VEHICLES) as Vehicle[]).map((v) => {
+            {vehicles.map(({ vehicle: v, capacity }) => {
               const Icon = vehicleIcon[v];
               const on = vehicle === v;
               return (
@@ -79,7 +83,7 @@ export function PriceCalculator() {
                   <input type="radio" name="vehicle" value={v} checked={on} onChange={() => setVehicle(v)} className="sr-only" />
                   <Icon aria-hidden className={clsx("size-6", on ? "text-link" : "text-muted")} strokeWidth={1.75} />
                   <span className={clsx("whitespace-nowrap text-xs font-semibold lg:text-[13px]", on ? "text-link" : "text-ink")}>{VEHICLES[v].label}</span>
-                  <span className="whitespace-nowrap text-[11px] text-muted">{VEHICLES[v].capacity}</span>
+                  <span className="whitespace-nowrap text-[11px] text-muted">{capacity}</span>
                 </label>
               );
             })}
