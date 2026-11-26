@@ -6,7 +6,7 @@ import clsx from "clsx";
 import { Band } from "@/components/sections";
 import { LinkButton, Chevron } from "@/components/ui";
 import { useI18n } from "@/lib/i18n";
-import { CITIES } from "@/lib/data";
+import { usePlaces } from "@/lib/regions";
 import { azn, VEHICLES, type Vehicle } from "@/lib/pricing";
 
 /* Figma frame "08 · Tariflər" (2:20261). */
@@ -22,6 +22,7 @@ const FALLBACK: Card[] = (Object.keys(VEHICLES) as Vehicle[]).map((key) => ({ ke
 
 export default function PricingPage() {
   const { city, setCity, lang } = useI18n();
+  const { places } = usePlaces();
   // Tariffs edited in the admin (GET /tariffs); the bundled copy shows until they load or if the API is down.
   const [cards, setCards] = useState<Card[]>(FALLBACK);
   useEffect(() => {
@@ -42,7 +43,7 @@ export default function PricingPage() {
           <label className="relative">
             <span aria-hidden className="whitespace-nowrap">{`${city}  `}<Chevron className="align-middle" /></span>
             <select aria-label="Şəhər" value={city} onChange={(e) => setCity(e.target.value)} className="absolute inset-0 cursor-pointer opacity-0">
-              {CITIES.map((c) => <option key={c}>{c}</option>)}
+              {places.map((c) => <option key={c}>{c}</option>)}
             </select>
           </label>
           {"   ·   Nümunə AZN tarifləri — yayımdan əvvəl təsdiqlənməlidir"}
