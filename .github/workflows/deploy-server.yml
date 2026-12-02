@@ -54,6 +54,9 @@ jobs:
       - run: npm run build
         env:
           NEXT_TELEMETRY_DISABLED: 1
+          # Baked into the browser bundle at build time. Override with a repo
+          # variable (Settings -> Variables) when the domain is set up.
+          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || 'http://2.58.65.153:8010/api/v1' }}
 
       - name: Package release
         run: |
