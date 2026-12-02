@@ -11,7 +11,7 @@ use Livewire\Component;
 /**
  * Partnyor kartı (spec §6.1 /admin/merchant/view/{id}): header, key figures and tabs
  * Şirkət Məlumatı · Çatdırılma Ödənişi · Filiallar · Ödəniş Hesabı · Faktura.
- * Parcel counts, amounts and invoices are filled in once the Parcels and Finance modules exist.
+ * The Faktura tab is the Finance module's component (finance-merchant-invoices).
  */
 class MerchantShow extends Component
 {

@@ -3,10 +3,12 @@
 use App\Modules\Access\AccessServiceProvider;
 use App\Modules\Clients\ClientsServiceProvider;
 use App\Modules\Couriers\CouriersServiceProvider;
+use App\Modules\Finance\FinanceServiceProvider;
 use App\Modules\Merchants\MerchantsServiceProvider;
 use App\Modules\Network\NetworkServiceProvider;
 use App\Modules\Orders\OrdersServiceProvider;
 use App\Modules\Parcels\ParcelsServiceProvider;
+use App\Modules\Payroll\PayrollServiceProvider;
 use App\Modules\Pricing\PricingServiceProvider;
 use App\Modules\Reports\ReportsServiceProvider;
 use App\Modules\Settings\SettingsServiceProvider;
@@ -24,6 +26,8 @@ return [
     CouriersServiceProvider::class,
     ParcelsServiceProvider::class,
     WarehouseServiceProvider::class,
+    FinanceServiceProvider::class,
+    PayrollServiceProvider::class,
     SettingsServiceProvider::class,
     ClientsServiceProvider::class,
     PricingServiceProvider::class,

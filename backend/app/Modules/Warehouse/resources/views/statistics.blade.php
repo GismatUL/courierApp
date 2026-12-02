@@ -13,6 +13,29 @@
         </x-admin.field>
     </x-admin.filters>
 
+    <section class="flex flex-col gap-2">
+        <h2 class="text-sm font-semibold">Kuryer Maliyyə – Gəlirlər</h2>
+        <x-admin.table :empty="$incomes->isEmpty()">
+            <x-slot:head>
+                <th class="px-4 py-3">Kuryer</th>
+                <th class="px-4 py-3">Hesaba</th>
+                <th class="px-4 py-3">Balansdan</th>
+                <th class="px-4 py-3 text-right">Məbləğ</th>
+                <th class="px-4 py-3">Tarix</th>
+            </x-slot:head>
+            @foreach ($incomes as $income)
+                <tr wire:key="inc-{{ $income->id }}">
+                    <td class="px-4 py-3">{{ $income->courier?->user->name }}</td>
+                    <td class="px-4 py-3 text-xs">{{ $income->account->holder_name }} ({{ $income->account->gateway->label() }})</td>
+                    <td class="px-4 py-3 text-xs">{{ $income->pay_type?->label() }}</td>
+                    <td class="px-4 py-3 text-right font-semibold">{{ number_format((float) $income->amount, 2) }} ₼</td>
+                    <td class="px-4 py-3 text-xs">{{ $income->date->format('d.m.Y') }}</td>
+                </tr>
+            @endforeach
+        </x-admin.table>
+    </section>
+
+    <h2 class="text-sm font-semibold">Çatdırılmalar üzrə toplanan</h2>
     <div class="grid grid-cols-2 gap-3 sm:grid-cols-5">
         @foreach (['Çatdırılma' => $totals->deliveries, 'Çatdırılma haqqı' => number_format($totals->fees, 2).' ₼', 'Nağd' => number_format($totals->cash, 2).' ₼', 'Postterminal' => number_format($totals->pos, 2).' ₼', 'Kart' => number_format($totals->card, 2).' ₼'] as $label => $value)
             <div class="rounded-2xl border border-line bg-white p-4">

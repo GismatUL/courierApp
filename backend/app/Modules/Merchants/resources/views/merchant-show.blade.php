@@ -54,7 +54,7 @@
                 <livewire:merchants-payment-accounts :merchant-id="$merchant->id" :key="'payments-'.$merchant->id" />
                 @break
             @case('invoices')
-                <p class="rounded-2xl border border-line bg-white px-6 py-10 text-center text-sm text-muted">Fakturalar Maliyyə modulu ilə əlavə olunacaq (çatdırılmış paketlər üzrə hesablanır).</p>
+                <livewire:finance-merchant-invoices :merchant-id="$merchant->id" :key="'invoices-'.$merchant->id" />
                 @break
             @default
                 <dl class="grid gap-x-6 gap-y-4 rounded-2xl border border-line bg-white p-6 text-sm sm:grid-cols-2 lg:grid-cols-3">
