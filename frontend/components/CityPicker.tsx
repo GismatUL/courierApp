@@ -2,15 +2,16 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
 import { useI18n } from "@/lib/i18n";
-import { AZ_PLACES, AZ_REGIONS, POPULAR_PLACES, matchesPlace } from "@/lib/regions";
+import { matchesPlace, usePlaces } from "@/lib/regions";
 import { Chevron } from "./ui";
 
 /** City trigger + "Çatdırılma bölgəniz" dialog (updated Figma header › Selected city).
  *  The dialog keeps the design's 12 quick picks, then lists every place in Azerbaijan by economic region,
- *  with a search box (search added because the full list has 75 places).
+ *  with a search box (search added because the full list has 75 places). Places come from GET /cities.
  *  `variant="desktop"`: 108 × 42 button, bordered on hover; `"mobile"`: plain "Bakı" + chevron text. */
 export function CityPicker({ variant, className }: { variant: "desktop" | "mobile"; className?: string }) {
   const { city, setCity } = useI18n();
+  const { regions, places, popular } = usePlaces();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const titleId = useId();
@@ -31,7 +32,7 @@ export function CityPicker({ variant, className }: { variant: "desktop" | "mobil
     };
   }, [open]);
 
-  const results = useMemo(() => (query.trim() ? AZ_PLACES.filter((p) => matchesPlace(p, query)) : null), [query]);
+  const results = useMemo(() => (query.trim() ? places.filter((p) => matchesPlace(p, query)) : null), [places, query]);
   const close = () => { setOpen(false); setQuery(""); };
   const choose = (c: string) => { setCity(c); close(); };
 
@@ -108,7 +109,7 @@ export function CityPicker({ variant, className }: { variant: "desktop" | "mobil
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Şəhər və ya rayon axtar"
                 aria-label="Şəhər və ya rayon axtar"
-                className="w-full bg-transparent text-[15px] text-ink outline-none placeholder:text-muted"
+                className="w-full bg-transparent text-[15px] text-ink outline-none"
               />
             </label>
 
@@ -120,9 +121,13 @@ export function CityPicker({ variant, className }: { variant: "desktop" | "mobil
               )
             ) : (
               <>
-                <h3 className={clsx(groupTitle, "mt-0")}>Əsas şəhərlər</h3>
-                <div className={grid}>{POPULAR_PLACES.map((p) => <Option key={p} name={p} />)}</div>
-                {AZ_REGIONS.map((r) => (
+                {popular.length > 0 && (
+                  <>
+                    <h3 className={clsx(groupTitle, "mt-0")}>Əsas şəhərlər</h3>
+                    <div className={grid}>{popular.map((p) => <Option key={p} name={p} />)}</div>
+                  </>
+                )}
+                {regions.map((r) => (
                   <div key={r.region}>
                     <h3 className={groupTitle}>{r.region}</h3>
                     <div className={grid}>{r.places.map((p) => <Option key={p} name={p} />)}</div>

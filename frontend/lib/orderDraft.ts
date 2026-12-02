@@ -1,0 +1,55 @@
+import type { Order } from "@/lib/api";
+
+/** sessionStorage key of an order form waiting to be restored on /order (sign-in round trip, "Təkrarla"). */
+export const DRAFT_KEY = "order-draft";
+
+export type Point = { address: string; window: string; name: string; phone: string; notes: string; entry: string; cash: boolean; cashAmount: string };
+export const emptyPoint = (): Point => ({ address: "", window: "", name: "", phone: "", notes: "", entry: "", cash: false, cashAmount: "" });
+
+export type OrderDraft = {
+  vehicle: Order["vehicle"]; mode: Order["mode"]; points: Point[]; weight: number; what: string; declared: string;
+  extras: { doorToDoor: boolean; loaders: number; thermalBag: boolean; sms: boolean };
+  payment: "cash" | "card" | "balance"; promo: string; appliedPromo: string;
+};
+
+export function saveDraft(draft: OrderDraft): void {
+  try {
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+  } catch {}
+}
+
+/** Reads and removes the waiting draft. */
+export function takeDraft(): OrderDraft | null {
+  try {
+    const draft = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? "null");
+    sessionStorage.removeItem(DRAFT_KEY);
+    return draft;
+  } catch {
+    return null;
+  }
+}
+
+/** A past order as a new form: same route, contacts, parcel and extras; time windows and the promo code are not copied. */
+export function draftFromOrder(o: Order): OrderDraft {
+  const declared = parseFloat(o.declared_value);
+  const extras = o.extras ?? {};
+  return {
+    vehicle: o.vehicle,
+    mode: o.mode,
+    weight: parseFloat(o.weight) || 1,
+    what: o.contents ?? "",
+    declared: declared > 0 ? String(declared) : "",
+    extras: { doorToDoor: !!extras.door_to_door, loaders: Number(extras.loaders) || 0, thermalBag: !!extras.thermal_bag, sms: !!extras.sms },
+    payment: o.payment_method === "card" || o.payment_method === "balance" ? o.payment_method : "cash",
+    promo: "",
+    appliedPromo: "",
+    points: [...o.stops].sort((a, b) => a.position - b.position).map((s) => {
+      const cash = parseFloat(s.cash_amount) || 0;
+      return {
+        ...emptyPoint(),
+        address: s.address, name: s.contact_name ?? "", phone: s.contact_phone ?? "", entry: s.entrance ?? "", notes: s.note ?? "",
+        cash: cash > 0, cashAmount: cash > 0 ? String(cash) : "",
+      };
+    }),
+  };
+}

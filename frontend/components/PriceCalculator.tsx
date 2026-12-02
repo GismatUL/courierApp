@@ -1,11 +1,16 @@
 "use client";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Bike, Car, Footprints, Truck } from "lucide-react";
 import Link from "next/link";
 import clsx from "clsx";
 import { btn } from "./ui";
-import { calcPrice, estimateKm, azn, VEHICLES, type Vehicle } from "@/lib/pricing";
+import { azn, VEHICLES, type Vehicle } from "@/lib/pricing";
+import { apiPost, errorText, type Quote } from "@/lib/api";
+import { useTariffs, vehicleOptions } from "@/lib/quote";
 import { useI18n } from "@/lib/i18n";
+
+/** Quoted when a field is left empty (the design's sample route). */
+const CALC_SAMPLE = ["Nizami küçəsi 203, Bakı", "Mərkəzi Bulvar küçəsi 5, Ağ Şəhər"];
 
 export const vehicleIcon = { foot: Footprints, moto: Bike, car: Car, truck: Truck };
 
@@ -18,22 +23,33 @@ export function BoxField({ label, children, className = "", normalCase }: { labe
     </label>
   );
 }
-const fieldInput = "w-full bg-transparent text-[15px] font-semibold text-ink outline-none placeholder:text-ink";
+const fieldInput = "w-full bg-transparent text-[15px] font-semibold text-ink outline-none";
 const heroField = "transition-colors hover:border-[#C9C1C1]";
 const intro = "Ünvanları daxil edin, qiyməti öyrənin";
 
 /** Figma "Quick price calculator" — desktop 2:20459 (576 wide, p 32, radius 24, gap 24) / mobile 2:22554 (p 20, radius 20, gap 16). */
 export function PriceCalculator() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [vehicle, setVehicle] = useState<Vehicle>("car");
+  const vehicles = vehicleOptions(useTariffs());
+  const offered = vehicles.some((o) => o.vehicle === vehicle);
+  useEffect(() => { if (!offered) setVehicle(vehicles[0].vehicle); }, [offered, vehicles]);
   const [price, setPrice] = useState<number | null>(null);
+  const [error, setError] = useState("");
 
-  const calc = (e: FormEvent) => {
+  // Priced by the API (POST /quote): a 1 kg parcel, fast delivery, no extras.
+  const calc = async (e: FormEvent) => {
     e.preventDefault();
-    const km = estimateKm(from, to) || 8;
-    setPrice(calcPrice({ vehicle, km, stops: 1, weightKg: 1, scheduled: false, extras: { doorToDoor: false, loaders: 0, thermalBag: false, sms: false }, declaredValue: 0 }).total);
+    setError("");
+    try {
+      const q = await apiPost<Quote>("/quote", { vehicle, mode: "fast", weight: 1, stops: [{ address: from.trim() || CALC_SAMPLE[0] }, { address: to.trim() || CALC_SAMPLE[1] }] }, lang);
+      setPrice(parseFloat(q.total));
+    } catch (err) {
+      setPrice(null);
+      setError(errorText(err, lang));
+    }
   };
 
   return (
@@ -53,7 +69,7 @@ export function PriceCalculator() {
         <fieldset className="rounded-xl border border-line bg-card p-4 leading-[1.4]">
           <legend className="float-left mb-3 w-full text-xs font-semibold uppercase text-muted">{t.vehicle}</legend>
           <div className="clear-both grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {(Object.keys(VEHICLES) as Vehicle[]).map((v) => {
+            {vehicles.map(({ vehicle: v, capacity }) => {
               const Icon = vehicleIcon[v];
               const on = vehicle === v;
               return (
@@ -67,7 +83,7 @@ export function PriceCalculator() {
                   <input type="radio" name="vehicle" value={v} checked={on} onChange={() => setVehicle(v)} className="sr-only" />
                   <Icon aria-hidden className={clsx("size-6", on ? "text-link" : "text-muted")} strokeWidth={1.75} />
                   <span className={clsx("whitespace-nowrap text-xs font-semibold lg:text-[13px]", on ? "text-link" : "text-ink")}>{VEHICLES[v].label}</span>
-                  <span className="whitespace-nowrap text-[11px] text-muted">{VEHICLES[v].capacity}</span>
+                  <span className="whitespace-nowrap text-[11px] text-muted">{capacity}</span>
                 </label>
               );
             })}
@@ -79,7 +95,9 @@ export function PriceCalculator() {
       </div>
       <div className="flex flex-col gap-4 lg:gap-3">
         <p className="text-sm font-semibold leading-[1.4] text-ink lg:text-[13px] lg:font-normal lg:leading-[1.35] lg:text-muted">
-          {price === null ? (
+          {error ? (
+            <span role="alert" className="font-semibold text-brand-500">{error}</span>
+          ) : price === null ? (
             <><span className="lg:hidden">Qiymət</span><span className="hidden lg:inline">Yekun qiymət</span> marşruta görə hesablanır</>
           ) : (
             <>

@@ -14,27 +14,35 @@ type Extras = { doorToDoor: boolean; loaders: number; thermalBag: boolean; sms: 
 
 export interface OrderMobileProps {
   vehicle: Vehicle; setVehicle: (v: Vehicle) => void;
+  /** Vehicles offered, with capacity copy (`vehicleOptions()` in lib/quote.ts). */
+  vehicles: { vehicle: Vehicle; capacity: string }[];
   mode: "fast" | "scheduled"; setMode: (m: "fast" | "scheduled") => void;
   points: MobilePoint[]; update: (i: number, p: Partial<MobilePoint>) => void; addPoint: () => void; removePoint: (i: number) => void;
   weight: number; setWeight: (n: number) => void; maxKg: number;
+  /** Declared value included in the price, e.g. "100" (insurance rule from GET /api/v1/tariffs). */
+  insured: string;
   what: string; setWhat: (s: string) => void; declared: string; setDeclared: (s: string) => void;
   extras: Extras; toggleExtra: (k: keyof Extras) => void;
+  /** Price tag per extra from the admin price list; an extra without one is switched off and hidden. */
+  extraPrices: Partial<Record<keyof Extras, string>>;
   payment: "cash" | "card" | "balance"; setPayment: (p: "cash" | "card" | "balance") => void;
   promo: string; setPromo: (s: string) => void; applyPromo: () => void;
+  /** Result of the last promo check, and a quote failure (from POST /api/v1/quote). */
+  promoNote?: string; quoteError?: string;
   km: number; lines: { label: string; amount: number }[]; total: number; from: string; to: string;
-  onSubmit: () => void;
+  onSubmit: () => void; placing?: boolean; placeError?: string;
 }
 
-const input = "w-full bg-transparent text-[15px] font-semibold text-ink outline-none placeholder:text-ink";
+const input = "w-full bg-transparent text-[15px] font-semibold text-ink outline-none";
 const SAMPLE = [
   { title: "A  Haradan götürək?", address: "Nizami küçəsi 203, Bakı", window: "Bu gün, 14:00–14:15", name: "Rəşad Əliyev", phone: "+994 50 123 45 67", cash: "Məhsulun pulunu ödə" },
   { title: "B  Hara çatdıraq?", address: "Mərkəzi Bulvar küç. 5, Ağ Şəhər", window: "Bu gün, 14:30–15:00", name: "Aysel Məmmədova", phone: "+994 55 765 43 21", cash: "Alıcıdan nağd pul topla" },
 ];
-const EXTRAS: [keyof Extras, string, string][] = [
-  ["doorToDoor", "Qapıdan qapıya         ", "+1,00 ₼"],
-  ["loaders", "Yükdaşıyan köməkçi    ", "+8,00 ₼-dən"],
-  ["thermalBag", "Termoçanta                ", "+1,50 ₼"],
-  ["sms", "Alıcıya SMS                ", "Pulsuz"],
+const EXTRAS: [keyof Extras, string][] = [
+  ["doorToDoor", "Qapıdan qapıya         "],
+  ["loaders", "Yükdaşıyan köməkçi    "],
+  ["thermalBag", "Termoçanta                "],
+  ["sms", "Alıcıya SMS                "],
 ];
 
 /** Price-sheet rows use space-aligned text in the design (2:23045); known labels keep its exact spacing. */
@@ -65,7 +73,7 @@ export function OrderMobile(p: OrderMobileProps) {
           <Card>
             <h2 className="text-2xl font-bold">Nə ilə çatdıraq?</h2>
             <div className="grid grid-cols-2 gap-2">
-              {(Object.keys(VEHICLES) as Vehicle[]).map((v) => (
+              {p.vehicles.map(({ vehicle: v, capacity }) => (
                 <button
                   key={v}
                   type="button"
@@ -75,7 +83,7 @@ export function OrderMobile(p: OrderMobileProps) {
                 >
                   <FigmaIcon name={v} />
                   <span className="text-[15px] font-semibold">{VEHICLES[v].label}</span>
-                  <span className="text-[13px] text-muted">{VEHICLES[v].capacity}</span>
+                  <span className="text-[13px] text-muted">{capacity}</span>
                 </button>
               ))}
             </div>
@@ -112,7 +120,7 @@ export function OrderMobile(p: OrderMobileProps) {
                 </button>
                 <label className="flex text-[13px] text-muted">
                   Məbləğ:&nbsp;
-                  <input aria-label="Məbləğ" inputMode="decimal" disabled={!pt.cash} value={pt.cashAmount} onChange={(e) => p.update(i, { cashAmount: e.target.value })} placeholder="0,00" className="w-10 bg-transparent outline-none placeholder:text-muted" />
+                  <input aria-label="Məbləğ" inputMode="decimal" disabled={!pt.cash} value={pt.cashAmount} onChange={(e) => p.update(i, { cashAmount: e.target.value })} placeholder="0,00" className="w-10 bg-transparent outline-none" />
                   ₼
                 </label>
               </Card>
@@ -128,13 +136,15 @@ export function OrderMobile(p: OrderMobileProps) {
             <BoxField label="Çəki" normalCase><span className="whitespace-pre text-[15px] font-semibold">{`${p.weight} kq  ·  1–${num(p.maxKg, 0).replace(/\B(?=(\d{3})+(?!\d))/g, " ")} kq`}</span></BoxField>
             <input type="range" aria-label="Çəki" min={1} max={p.maxKg} value={p.weight} onChange={(e) => p.setWeight(+e.target.value)} className="figma-range-m" />
             <BoxField label="Bəyan edilmiş dəyər" normalCase><input className={input} inputMode="decimal" value={p.declared} onChange={(e) => p.setDeclared(e.target.value)} placeholder="100,00 ₼" /></BoxField>
-            <p className="whitespace-pre text-[13px] font-medium text-link">{"✓  100 ₼-dək dəyər daxildir"}</p>
+            <p className="whitespace-pre text-[13px] font-medium text-link">{`✓  ${p.insured} ₼-dək dəyər daxildir`}</p>
           </Card>
 
           {/* Extras 2:22997 */}
           <Card>
             <h2 className="text-[23px] font-bold">Əlavə xidmətlər</h2>
-            {EXTRAS.map(([k, l, price]) => {
+            {EXTRAS.map(([k, l]) => {
+              const price = p.extraPrices[k];
+              if (price === undefined) return null;
               const on = k === "loaders" ? p.extras.loaders > 0 : Boolean(p.extras[k]);
               return (
                 <button key={k} type="button" role="checkbox" aria-checked={on} onClick={() => p.toggleExtra(k)} className="whitespace-pre text-left text-sm font-medium">
@@ -150,13 +160,14 @@ export function OrderMobile(p: OrderMobileProps) {
             <BoxField label="Ödəniş üsulu" normalCase>
               <SelectChevron>
                 <select className={`${input} cursor-pointer appearance-none pr-6`} value={p.payment} onChange={(e) => p.setPayment(e.target.value as OrderMobileProps["payment"])}>
-                  <option value="cash">Nağd</option><option value="card">Bank kartı</option><option value="balance">Şirkət balansı</option>
+                  <option value="cash">Nağd</option><option value="card">Bank kartı</option><option value="balance">Balans</option>
                 </select>
               </SelectChevron>
             </BoxField>
             <p className="text-[13px] text-muted">Bank kartı / Şirkət balansı</p>
             <BoxField label="Promokod" normalCase><input className={input} value={p.promo} onChange={(e) => p.setPromo(e.target.value)} placeholder="Kodu daxil edin" /></BoxField>
             <button type="button" onClick={p.applyPromo} className={btn("soft", "lg", "w-full")}>Promokodu tətbiq et</button>
+            {p.promoNote && <p role="status" className="text-[13px] font-semibold text-muted">{p.promoNote}</p>}
           </Card>
 
           {/* Route preview 2:23014 */}
@@ -182,7 +193,9 @@ export function OrderMobile(p: OrderMobileProps) {
             <span className="w-[170px] text-[21px] font-semibold">Cəmi</span>
             <span className="flex-1 text-right text-[28px] font-bold">{azn(p.total)}</span>
           </div>
-          <button type="submit" className={btn("accent", "lg", "w-full whitespace-pre")}>{`Sifariş et · ${azn(p.total)}  →`}</button>
+          {p.quoteError && <p role="alert" className="text-sm font-semibold text-brand-500">{p.quoteError}</p>}
+          <button type="submit" disabled={p.placing} aria-busy={p.placing} className={btn("accent", "lg", "w-full whitespace-pre")}>{`Sifariş et · ${azn(p.total)}  →`}</button>
+          {p.placeError && <p role="alert" className="text-sm font-semibold text-brand-500">{p.placeError}</p>}
           <p className="text-[11px] text-muted">Təsdiqləməklə xidmət şərtləri ilə razılaşırsınız.</p>
         </div>
       </form>

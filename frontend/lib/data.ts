@@ -1,8 +1,3 @@
-import { AZ_PLACES } from "./regions";
-
-/** All delivery places in Azerbaijan (see lib/regions.ts). */
-export const CITIES = AZ_PLACES;
-
 export const FAQ = [
   { q: "Necə sifariş verə bilərəm?", a: "Ünvanları daxil edin, nəqliyyat seçin və qiyməti hesablayın. Sifarişi təsdiq etdikdən sonra uyğun kuryer tapacağıq." },
   { q: "Çatdırılmanı konkret vaxta sifariş etmək olar?", a: "Bəli. «Planlı» rejimini seçib tarix və vaxt aralığını göstərin. 4 saatlıq interval seçsəniz qiymət daha ucuz olur." },
