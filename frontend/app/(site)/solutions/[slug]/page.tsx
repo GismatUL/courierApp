@@ -8,25 +8,30 @@ import { IntegrationsSection } from "@/features/business/components/Integrations
 import { PageHero } from "@/components/ui/PageHero";
 import { FigmaIcon } from "@/components/ui/FigmaIcon";
 import { LinkButton } from "@/components/ui/Button";
-import { SOLUTIONS, solution, solutionHref } from "@/features/solutions/solutions";
+import { solutionHref } from "@/features/solutions/solutions";
+import { loadSolutions } from "@/features/solutions/api";
+
+// Re-read every 5 minutes; a page added in the admin later is rendered on its first visit.
+export const revalidate = 300;
 
 /* Industry landing page (dostavista.ru /business/dostavista-dlya-internet-magazinov, /cafedelivery, … equivalents). */
 
 type Props = { params: { slug: string } };
 
-export function generateStaticParams() {
-  return SOLUTIONS.map((s) => ({ slug: s.slug }));
+export async function generateStaticParams() {
+  return (await loadSolutions()).map((s) => ({ slug: s.slug }));
 }
 
-export function generateMetadata({ params }: Props): Metadata {
-  const s = solution(params.slug);
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const s = (await loadSolutions()).find((x) => x.slug === params.slug);
   return s ? { title: `${s.title} üçün çatdırılma — Kuryer.net`, description: s.lead } : {};
 }
 
-export default function SolutionPage({ params }: Props) {
-  const s = solution(params.slug);
+export default async function SolutionPage({ params }: Props) {
+  const solutions = await loadSolutions();
+  const s = solutions.find((x) => x.slug === params.slug);
   if (!s) notFound();
-  const others = SOLUTIONS.filter((x) => x.slug !== s.slug);
+  const others = solutions.filter((x) => x.slug !== s.slug);
   return (
     <>
       <PageHero

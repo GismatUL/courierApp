@@ -1,16 +1,15 @@
 import Link from "next/link";
 import { PageHero } from "@/components/ui/PageHero";
 import { Container } from "@/components/ui/Container";
-import { SUPPORT } from "@/lib/site";
 
 export type LegalSection = { id: string; title: string; paragraphs: string[] };
 
 /** Terms / privacy / consent pages: hero, table of contents, numbered sections. */
-export function LegalPage({ title, lead, updated, sections }: { title: string; lead: string; updated: string; sections: LegalSection[] }) {
+export function LegalPage({ title, lead, updated, sections, company, taxId }: { title: string; lead: string; updated: string; sections: LegalSection[]; company: string; taxId: string }) {
   return (
     <>
       <PageHero crumbs={[["Ana səhifə", "/"], [title]]} title={title} lead={lead}>
-        <p className="text-[13px] text-muted">Son yenilənmə: {updated} · {SUPPORT.company}, {SUPPORT.taxId}</p>
+        <p className="text-[13px] text-muted">Son yenilənmə: {updated} · {company}, {taxId}</p>
       </PageHero>
       <section className="bg-card">
         <Container className="flex flex-col gap-10 py-10 leading-[1.6] lg:flex-row lg:items-start lg:gap-14 lg:py-16">

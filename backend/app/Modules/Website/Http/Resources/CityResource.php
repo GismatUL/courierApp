@@ -14,6 +14,7 @@ class CityResource extends ApiResource
         return [
             'id' => $this->id,
             'name' => $this->name,
+            'slug' => $this->slug,
             'region' => $this->region,
             'popular' => $this->is_popular,
         ];

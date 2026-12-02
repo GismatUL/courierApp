@@ -1,11 +1,11 @@
 import clsx from "clsx";
-import { LINKS, external } from "@/lib/site";
+import { DEFAULT_SITE, external, type Links } from "@/lib/site";
 
 /** Figma "Store / App Store" & "Store / Google Play" (2:23170, 2:23176): 224 wide, p 14, radius 12. */
-export function StoreBadges({ className }: { className?: string }) {
+export function StoreBadges({ className, links = DEFAULT_SITE.links }: { className?: string; links?: Pick<Links, "appStore" | "googlePlay"> }) {
   const badges = [
-    { mark: "app-store", top: "Yükləyin", name: "App Store", href: LINKS.appStore },
-    { mark: "google-play", top: "İndi əldə edin", name: "Google Play", href: LINKS.googlePlay },
+    { mark: "app-store", top: "Yükləyin", name: "App Store", href: links.appStore },
+    { mark: "google-play", top: "İndi əldə edin", name: "Google Play", href: links.googlePlay },
   ];
   return (
     <div className={clsx("flex flex-wrap gap-4", className)}>

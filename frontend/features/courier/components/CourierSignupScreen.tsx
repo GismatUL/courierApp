@@ -10,7 +10,7 @@ import { apiGet, apiPost, errorText } from "@/lib/api/client";
 import { saveSmsFlow } from "@/features/auth/session";
 import type { City } from "@/lib/api/types";
 import { useI18n } from "@/lib/i18n";
-import { LINKS, external } from "@/lib/site";
+import { external, type Links } from "@/lib/site";
 
 /* Figma frame "07 · Kuryer qeydiyyatı" (2:20257), workspace 2:20259. Step 2 is the SMS screen (frame 10). */
 
@@ -22,7 +22,7 @@ const VEHICLES = [
   ["truck", "Yük maşını"],
 ] as const;
 
-export function CourierSignupScreen() {
+export function CourierSignupScreen({ links }: { links: Pick<Links, "appStore" | "googlePlay"> }) {
   const router = useRouter();
   const { lang } = useI18n();
   const [cities, setCities] = useState<City[]>([]);
@@ -91,7 +91,7 @@ export function CourierSignupScreen() {
           <Link href="/login" className="whitespace-pre-wrap text-sm font-semibold text-link">{"Artıq qeydiyyatdan keçmisiniz? Daxil ol  ↗"}</Link>
           <p className="whitespace-pre-wrap text-sm font-medium text-ink">
             Kuryer tətbiqini yüklə<br />
-            <a href={LINKS.appStore} {...external(LINKS.appStore)}>{"  App Store"}</a>{"     "}<a href={LINKS.googlePlay} {...external(LINKS.googlePlay)}>▷ Google Play</a>
+            <a href={links.appStore} {...external(links.appStore)}>{"  App Store"}</a>{"     "}<a href={links.googlePlay} {...external(links.googlePlay)}>▷ Google Play</a>
           </p>
         </form>
     </AuthLayout>

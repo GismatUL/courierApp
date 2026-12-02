@@ -1,6 +1,26 @@
 /** API contract types: mirror the backend resources (backend/, /api/v1). */
-export type City = { id: number; name: string; region: string; popular: boolean };
+export type City = { id: number; name: string; slug: string; region: string; popular: boolean };
 export type FaqItem = { id: number; question: string; question_short: string | null; answer: string; answer_short: string | null };
+/** GET /cities/{slug}: a city landing page; empty admin fields already replaced by the region's defaults. */
+export type CityPageInfo = {
+  name: string; slug: string; region: string; neighbours: string[]; delivery_time: string; delivery_note: string; vehicles: string;
+};
+/** GET /site. A link is null when the admin has not set it. */
+export type SiteInfo = {
+  phone: string; phone_href: string | null; email: string | null; business_email: string | null; hours: string | null;
+  company: string | null; tax_id: string | null; address: string;
+  links: Record<"app_store" | "google_play" | "telegram" | "whatsapp" | "instagram" | "facebook" | "tiktok", string | null>;
+};
+/** GET /solutions, /solutions/{slug}: industry landing pages. */
+export type SolutionInfo = {
+  slug: string; icon: string; title: string; short: string; lead: string;
+  points: { title: string; text: string }[]; vehicle: string; extras: string[]; business: boolean;
+};
+/** GET /legal/{slug}: terms, privacy, consent — company details already filled in. */
+export type LegalPageInfo = {
+  slug: string; title: string; lead: string; revised_on: string;
+  sections: { anchor: string; title: string; paragraphs: string[] }[];
+};
 export type AccountType = "individual" | "business";
 export type Notifications = { sms: boolean; email: boolean; promo: boolean };
 /** on_delivery = cash to the courier; pending = card not paid yet; paid; refunded = returned to the wallet. */

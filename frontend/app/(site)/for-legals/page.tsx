@@ -5,7 +5,9 @@ import { BusinessLeadSection } from "@/features/business/components/BusinessLead
 import { Card } from "@/components/ui/Card";
 import { PageHero } from "@/components/ui/PageHero";
 import { LinkButton } from "@/components/ui/Button";
-import { SUPPORT } from "@/lib/site";
+import { loadSite } from "@/lib/site";
+
+export const revalidate = 300;
 
 export const metadata: Metadata = { title: "Hüquqi şəxslər üçün — Kuryer.net", description: "Müqavilə, bank köçürməsi, aylıq hesab-faktura və hesabat sənədləri." };
 
@@ -27,7 +29,8 @@ const PAYMENT = [
   ["Korporativ kart", "Hər sifarişi kartla onlayn ödəyin."],
 ];
 
-export default function ForLegalsPage() {
+export default async function ForLegalsPage() {
+  const { support: SUPPORT } = await loadSite();
   return (
     <>
       <PageHero

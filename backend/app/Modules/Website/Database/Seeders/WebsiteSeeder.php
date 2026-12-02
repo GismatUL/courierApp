@@ -7,8 +7,8 @@ use App\Modules\Website\Models\Faq;
 use Illuminate\Database\Seeder;
 
 /**
- * Starting content of the website, taken from frontend/lib/regions.ts and lib/data.ts: Azerbaijan's places
- * by the 14 economic regions, and the homepage FAQ. Idempotent: existing rows are left as edited.
+ * Starting content of the website, taken from its copy: Azerbaijan's places by the 14 economic regions,
+ * the homepage FAQ, and (content/*.json) the industry solutions and legal pages. Idempotent: existing rows are left as edited.
  */
 class WebsiteSeeder extends Seeder
 {
@@ -58,6 +58,12 @@ class WebsiteSeeder extends Seeder
             }
         }
 
+        $this->seedFaq();
+        (new SiteContentSeeder)->run();
+    }
+
+    private function seedFaq(): void
+    {
         if (Faq::query()->exists()) {
             return;
         }

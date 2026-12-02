@@ -8,20 +8,25 @@ import { Card } from "@/components/ui/Card";
 import { PageHero } from "@/components/ui/PageHero";
 import { FigmaIcon } from "@/components/ui/FigmaIcon";
 import { LinkButton } from "@/components/ui/Button";
-import { ALL_CITY_SLUGS, cityHref, cityInfo } from "@/features/cities/cities";
-import { SOLUTIONS, solutionHref } from "@/features/solutions/solutions";
+import { cityHref } from "@/features/cities/cities";
+import { loadCityPage, loadCitySlugs } from "@/features/cities/api";
+import { solutionHref } from "@/features/solutions/solutions";
+import { loadSolutions } from "@/features/solutions/api";
 import { VEHICLES, type Vehicle } from "@/features/pricing/vehicles";
 
-/* City landing page (dostavista.ru /spb, /ekt, … equivalents), one per place in lib/regions.ts. */
+/* City landing page (dostavista.ru /spb, /ekt, … equivalents), one per active city in the admin.
+   Content is re-read every 5 minutes; a city added later is rendered on its first visit. */
+
+export const revalidate = 300;
 
 type Props = { params: { slug: string } };
 
-export function generateStaticParams() {
-  return ALL_CITY_SLUGS.map((slug) => ({ slug }));
+export async function generateStaticParams() {
+  return (await loadCitySlugs()).map((slug) => ({ slug }));
 }
 
-export function generateMetadata({ params }: Props): Metadata {
-  const city = cityInfo(params.slug);
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const city = await loadCityPage(params.slug);
   if (!city) return {};
   return {
     title: `Kuryer çatdırılması ${city.name} — Kuryer.net`,
@@ -29,8 +34,8 @@ export function generateMetadata({ params }: Props): Metadata {
   };
 }
 
-export default function CityPage({ params }: Props) {
-  const city = cityInfo(params.slug);
+export default async function CityPage({ params }: Props) {
+  const [city, solutions] = await Promise.all([loadCityPage(params.slug), loadSolutions()]);
   if (!city) notFound();
   const facts = [
     ["clock", "Çatdırılma müddəti", city.speed, city.speedNote],
@@ -81,7 +86,7 @@ export default function CityPage({ params }: Props) {
       <Band className="lg:py-16">
         <H2>{city.name} üçün həllər</H2>
         <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-5">
-          {SOLUTIONS.map((s) => (
+          {solutions.map((s) => (
             <li key={s.slug}>
               <Link href={solutionHref(s.slug)} className="flex h-full flex-col gap-2 rounded-[20px] bg-surface p-5 leading-[1.4] hover:bg-brand-surface">
                 <FigmaIcon name={s.icon} />

@@ -6,17 +6,21 @@ import { BusinessLeadSection } from "@/features/business/components/BusinessLead
 import { Card } from "@/components/ui/Card";
 import { PageHero } from "@/components/ui/PageHero";
 import { LinkButton } from "@/components/ui/Button";
-import { LINKS, SOCIAL, SUPPORT, external } from "@/lib/site";
+import { external, loadSite, type Support } from "@/lib/site";
+
+export const revalidate = 300;
 
 export const metadata: Metadata = { title: "Əlaqə — Kuryer.net", description: "Kuryer.net dəstək xidməti, biznes və kuryerlər üçün əlaqə məlumatları." };
 
-const TEAMS = [
+const teams = (SUPPORT: Support) => [
   { t: "Müştəri dəstəyi", d: "Sifariş, ödəniş və çatdırılma ilə bağlı suallar.", lines: [[SUPPORT.phone, SUPPORT.phoneHref], [SUPPORT.email, `mailto:${SUPPORT.email}`]] },
   { t: "Biznes üçün", d: "Müqavilə, fərdi tarif, API qoşulması və hesab-fakturalar.", lines: [[SUPPORT.businessEmail, `mailto:${SUPPORT.businessEmail}`], ["Təklif formu  ↗", "#lead"]] },
   { t: "Kuryerlər üçün", d: "Qeydiyyat, qrafik və ödənişlər barədə.", lines: [["Kuryer ol  ↗", "/courier"], ["Onlayn qeydiyyat  ↗", "/courier/signup"]] },
 ];
 
-export default function ContactsPage() {
+export default async function ContactsPage() {
+  const { support: SUPPORT, links, social } = await loadSite();
+  const TEAMS = teams(SUPPORT);
   return (
     <>
       <PageHero
@@ -56,7 +60,7 @@ export default function ContactsPage() {
             <h2 id="messengers" className="scroll-mt-[112px] text-[23px] font-bold text-ink">Messencerlər və sosial şəbəkələr</h2>
             <p className="text-[15px] text-muted">Sifariş nömrənizi yazın, operator çat vasitəsilə kömək etsin.</p>
             <div className="flex flex-wrap gap-3">
-              {SOCIAL.map((s) => (
+              {social.map((s) => (
                 <a key={s.name} href={s.href} {...external(s.href)} className="flex items-center gap-2 rounded-xl bg-surface px-4 py-3 text-sm font-semibold text-ink hover:text-link">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={`/figma/social/${s.name.toLowerCase()}.svg`} alt="" width={20} height={20} className="rounded bg-night p-0.5" />
@@ -71,7 +75,7 @@ export default function ContactsPage() {
               Sifariş verin, kuryeri izləyin, ünvanları yadda saxlayın. Tətbiq mağazalarda yayımlanana qədər bütün imkanlar saytda və{" "}
               <Link href="/dashboard" className="text-link">şəxsi kabinetdə</Link> mövcuddur.
             </p>
-            <StoreBadges />
+            <StoreBadges links={links} />
           </Card>
           <Card tone="white" className="lg:col-span-2">
             <h2 className="text-[23px] font-bold text-ink">Rekvizitlər</h2>

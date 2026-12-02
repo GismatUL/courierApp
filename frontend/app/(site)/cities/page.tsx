@@ -4,11 +4,14 @@ import { Band } from "@/components/ui/Section";
 import { PageHero } from "@/components/ui/PageHero";
 import { LinkButton } from "@/components/ui/Button";
 import { cityHref } from "@/features/cities/cities";
-import { AZ_REGIONS } from "@/lib/places";
+import { loadRegions } from "@/features/cities/api";
+
+export const revalidate = 300;
 
 export const metadata: Metadata = { title: "Çatdırılma şəhərləri — Kuryer.net", description: "Azərbaycanın bütün şəhər və rayonlarına kuryer çatdırılması." };
 
-export default function CitiesPage() {
+export default async function CitiesPage() {
+  const regions = await loadRegions();
   return (
     <>
       <PageHero
@@ -21,7 +24,7 @@ export default function CitiesPage() {
       </PageHero>
       <Band className="lg:py-16">
         <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
-          {AZ_REGIONS.map((r) => (
+          {regions.map((r) => (
             <section key={r.region} className="flex flex-col gap-3 leading-[1.4]">
               <h2 className="text-lg font-bold text-ink">{r.region}</h2>
               <ul className="flex flex-col gap-1.5">

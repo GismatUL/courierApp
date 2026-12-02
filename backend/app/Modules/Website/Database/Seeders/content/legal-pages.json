@@ -1,0 +1,103 @@
+{
+  "terms": {
+    "title": "İstifadə şərtləri",
+    "lead": "Sifariş, ödəniş, ləğv və kompensasiya qaydaları.",
+    "updated": "2 dekabr 2026",
+    "sections": [
+      {
+        "anchor": "general",
+        "title": "Ümumi müddəalar",
+        "body": "Bu şərtlər {company} («Kuryer.net») ilə saytdan, mobil tətbiqdən və ya API vasitəsilə çatdırılma sifariş edən şəxs («Müştəri») arasındakı münasibətləri tənzimləyir.\n\nSifariş verməklə Müştəri bu şərtləri, məxfilik siyasətini və tariflərlə tanış olduğunu təsdiqləyir."
+      },
+      {
+        "anchor": "order",
+        "title": "Sifarişin verilməsi",
+        "body": "Müştəri götürülmə və çatdırılma ünvanlarını, əlaqə şəxslərini, bağlamanın tərkibini, çəkisini və bəyan edilmiş dəyərini düzgün göstərməlidir.\n\nÇatdırılma rejimləri: «Sürətli» — ən yaxın boş kuryer dərhal yola çıxır; «Dəqiq vaxt» — kuryer göstərilən vaxtda gəlir; «Planlı» — götürülmə və çatdırılma 4 saatlıq interval daxilində həyata keçirilir.\n\nSifariş kuryer təyin olunana və ya bağlama götürülənə qədər pulsuz ləğv edilə bilər. Kuryer götürülmə nöqtəsinə çatdıqdan sonra ləğv zamanı gəliş haqqı tutula bilər."
+      },
+      {
+        "anchor": "price",
+        "title": "Qiymət və ödəniş",
+        "body": "Qiymət sifariş zamanı məsafə, nəqliyyat növü, çəki, dayanacaqların sayı və əlavə xidmətlərə görə hesablanır və təsdiqdən sonra dəyişmir. Gözləmə, əlavə nöqtə və ya marşrutun dəyişməsi tariflərə uyğun əlavə hesablanır.\n\nÖdəniş üsulları: kuryerə nağd, bank kartı ilə onlayn, şirkət balansından və ya müqavilə əsasında bank köçürməsi ilə.\n\nKuryer alıcıdan nağd pul topladıqda məbləğ çatdırılmadan sonra Müştərinin balansına köçürülür."
+      },
+      {
+        "anchor": "prohibited",
+        "title": "Qadağan olunmuş göndərişlər",
+        "body": "Silah, sursat, partlayıcı, yanar və zəhərli maddələr, narkotik vasitələr, qanunla dövriyyəsi məhdudlaşdırılmış mallar, canlı heyvanlar, nağd pul və qiymətli kağızlar, həmçinin qablaşdırılmadan daşınması təhlükəli olan əşyalar qəbul edilmir.\n\nKuryer bağlamanın qadağan olunmuş əşya ehtiva etdiyindən şübhələndikdə onu götürməkdən imtina edə bilər."
+      },
+      {
+        "anchor": "compensation",
+        "title": "Məsuliyyət və kompensasiya",
+        "body": "Bağlama itdikdə və ya zədələndikdə Kuryer.net bəyan edilmiş dəyər həddində kompensasiya ödəyir. Tarifə daxil olan dəyər həddindən yuxarı məbləğ üçün sığorta haqqı sifarişin qiymətinə əlavə olunur.\n\nKuryerin topladığı nağd pul itdikdə məbləğ tam kompensasiya edilir.\n\nKompensasiya müraciət qəbul edildikdən sonra 3 iş günü ərzində Müştərinin balansına və ya hesabına ödənilir. Müraciət çatdırılmadan sonra 3 gün ərzində sifariş nömrəsi və zərəri göstərən fotoşəkillərlə göndərilməlidir.\n\nKövrək bağlama sifarişdə «Kövrək» kimi qeyd edilməli və uyğun qablaşdırılmalıdır; qeyd edilməmiş və ya qablaşdırılmamış kövrək əşyaların zədələnməsinə görə məsuliyyət məhdudlaşdırılır."
+      },
+      {
+        "anchor": "contactless",
+        "title": "Kontaktsız çatdırılma",
+        "body": "Müştəri «Kontaktsız çatdırılma» seçdikdə kuryer bağlamanı göstərilən ünvanda qapının ağzına qoyur və fotoşəkil ilə təsdiqləyir. Bu halda təhvil fotoşəkil anından baş tutmuş sayılır.\n\nNağd pul toplanan sifarişlərdə kontaktsız çatdırılma mümkün deyil."
+      },
+      {
+        "anchor": "contacts",
+        "title": "Əlaqə",
+        "body": "Suallar və iddialar üçün: {phone}, {email}. Hüquqi ünvan: {address}."
+      }
+    ]
+  },
+  "privacy": {
+    "title": "Məxfilik siyasəti",
+    "lead": "Hansı məlumatları topladığımız, nə üçün istifadə etdiyimiz və necə qoruduğumuz.",
+    "updated": "2 dekabr 2026",
+    "sections": [
+      {
+        "anchor": "what",
+        "title": "Hansı məlumatları toplayırıq",
+        "body": "Hesab məlumatları: telefon nömrəsi, ad, e-poçt, şirkət adı (biznes hesabları üçün).\n\nSifariş məlumatları: ünvanlar, əlaqə şəxslərinin adları və telefonları, bağlama haqqında məlumat, ödəniş üsulu və tarixçəsi.\n\nTexniki məlumatlar: IP ünvanı, brauzer və cihaz növü, sessiya kukiləri (giriş və təhlükəsizlik üçün)."
+      },
+      {
+        "anchor": "why",
+        "title": "Məlumatlardan necə istifadə edirik",
+        "body": "Sifarişi yerinə yetirmək: kuryer ünvanı və alıcının telefonunu yalnız sifariş müddətində görür.\n\nStatus bildirişləri (SMS, e-poçt), hesab-fakturalar və dəstək xidməti.\n\nXidmətin təhlükəsizliyi və fırıldaqçılığın qarşısının alınması. Marketinq bildirişləri yalnız razılığınızla göndərilir və kabinetdə söndürülə bilər."
+      },
+      {
+        "anchor": "share",
+        "title": "Məlumatların ötürülməsi",
+        "body": "Məlumatlar yalnız sifarişin icrası üçün lazım olan tərəflərə ötürülür: kuryer, ödəniş provayderi, SMS provayderi. Məlumatlarınızı satmırıq.\n\nDövlət orqanlarına məlumat yalnız Azərbaycan Respublikasının qanunvericiliyində nəzərdə tutulmuş hallarda verilir."
+      },
+      {
+        "anchor": "storage",
+        "title": "Saxlama və qorunma",
+        "body": "Məlumatlar şifrələnmiş əlaqə ilə ötürülür və giriş hüquqları məhdud olan serverlərdə saxlanılır.\n\nSifariş məlumatları mühasibat və hüquqi tələblərə uyğun müddətdə saxlanılır, sonra silinir və ya anonimləşdirilir."
+      },
+      {
+        "anchor": "rights",
+        "title": "Hüquqlarınız",
+        "body": "Məlumatlarınızla tanış olmaq, düzəltmək və ya silinməsini tələb etmək üçün {email} ünvanına yazın. Ad və e-poçtu kabinetin «Profil» bölməsində özünüz dəyişə bilərsiniz."
+      }
+    ]
+  },
+  "consent": {
+    "title": "Şəxsi məlumatların emalına razılıq",
+    "lead": "Saytdakı formaları göndərərkən verdiyiniz razılığın mətni.",
+    "updated": "2 dekabr 2026",
+    "sections": [
+      {
+        "anchor": "scope",
+        "title": "Razılığın predmeti",
+        "body": "Saytda forma göndərməklə (qeydiyyat, sifariş, biznes təklifi, kuryer müraciəti) siz {company} tərəfindən «Fərdi məlumatlar haqqında» Azərbaycan Respublikasının Qanununa uyğun olaraq şəxsi məlumatlarınızın emalına razılıq verirsiniz."
+      },
+      {
+        "anchor": "data",
+        "title": "Emal olunan məlumatlar",
+        "body": "Ad, telefon nömrəsi, e-poçt, şirkət adı, ünvanlar və formada göstərdiyiniz digər məlumatlar."
+      },
+      {
+        "anchor": "purpose",
+        "title": "Məqsəd və müddət",
+        "body": "Məlumatlar müraciətə cavab vermək, sifarişi icra etmək və müqavilə bağlamaq üçün emal olunur. Razılıq geri götürülənə qədər qüvvədədir."
+      },
+      {
+        "anchor": "withdraw",
+        "title": "Razılığın geri götürülməsi",
+        "body": "Razılığı istənilən vaxt {email} ünvanına yazılı müraciətlə geri götürə bilərsiniz. Bu, artıq icra olunmuş sifarişlərə aid qanuni saxlama tələblərinə təsir etmir."
+      }
+    ]
+  }
+}
