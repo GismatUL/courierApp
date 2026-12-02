@@ -1,9 +1,12 @@
 import Image from "next/image";
 import clsx from "clsx";
 import type { ReactNode } from "react";
-import { BakuMap } from "@/components/BakuMap";
-import { StoreBadges } from "@/components/Illustrations";
-import { Container, FigmaIcon, StatusBadge, btn } from "@/components/ui";
+import { BakuMap } from "@/components/ui/BakuMap";
+import { StoreBadges } from "@/components/ui/Illustrations";
+import { Container } from "@/components/ui/Container";
+import { FigmaIcon } from "@/components/ui/FigmaIcon";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { btn } from "@/components/ui/Button";
 
 /* Figma frame "15 · Dizayn sistemi" (2:20303): live reference of the tokens and components used in code. */
 

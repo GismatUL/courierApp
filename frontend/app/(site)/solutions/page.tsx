@@ -1,8 +1,10 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Band, PageHero } from "@/components/sections";
-import { FigmaIcon, LinkButton } from "@/components/ui";
-import { SOLUTIONS, solutionHref } from "@/lib/content";
+import { Band } from "@/components/ui/Section";
+import { PageHero } from "@/components/ui/PageHero";
+import { FigmaIcon } from "@/components/ui/FigmaIcon";
+import { LinkButton } from "@/components/ui/Button";
+import { SOLUTIONS, solutionHref } from "@/features/solutions/solutions";
 
 export const metadata: Metadata = { title: "Həllər — Kuryer.net", description: "Onlayn mağazalar, restoranlar, apteklər və digər bizneslər üçün çatdırılma." };
 

@@ -1,8 +1,10 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Card, PageHero } from "@/components/sections";
-import { Container, LinkButton } from "@/components/ui";
-import { API_URL } from "@/lib/api";
+import { Card } from "@/components/ui/Card";
+import { PageHero } from "@/components/ui/PageHero";
+import { Container } from "@/components/ui/Container";
+import { LinkButton } from "@/components/ui/Button";
+import { API_URL } from "@/lib/api/client";
 
 export const metadata: Metadata = { title: "API sənədləri — Kuryer.net", description: "Sifarişləri öz sisteminizdən yaradın, statusları izləyin: Kuryer.net REST API." };
 

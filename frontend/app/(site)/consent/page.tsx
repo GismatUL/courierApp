@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { LegalPage, type LegalSection } from "@/components/LegalPage";
+import { LegalPage, type LegalSection } from "@/features/legal/components/LegalPage";
 import { SUPPORT } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Şəxsi məlumatların emalına razılıq — Kuryer.net" };

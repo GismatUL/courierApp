@@ -1,7 +1,10 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Band, BusinessLeadSection, Card, H2, PageHero } from "@/components/sections";
-import { LinkButton } from "@/components/ui";
+import { Band, H2 } from "@/components/ui/Section";
+import { BusinessLeadSection } from "@/features/business/components/BusinessLeadSection";
+import { Card } from "@/components/ui/Card";
+import { PageHero } from "@/components/ui/PageHero";
+import { LinkButton } from "@/components/ui/Button";
 import { SUPPORT } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Hüquqi şəxslər üçün — Kuryer.net", description: "Müqavilə, bank köçürməsi, aylıq hesab-faktura və hesabat sənədləri." };

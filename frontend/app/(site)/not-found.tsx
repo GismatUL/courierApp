@@ -1,4 +1,4 @@
-import { LinkButton } from "@/components/ui";
+import { LinkButton } from "@/components/ui/Button";
 export default function NotFound() {
   return (
     <div className="mx-auto max-w-md px-4 py-24 text-center">

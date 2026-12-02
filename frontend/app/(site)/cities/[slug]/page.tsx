@@ -1,11 +1,16 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { PriceCalculator } from "@/components/PriceCalculator";
-import { Band, BusinessLeadSection, Card, H2, PageHero } from "@/components/sections";
-import { FigmaIcon, LinkButton } from "@/components/ui";
-import { ALL_CITY_SLUGS, SOLUTIONS, cityHref, cityInfo, solutionHref } from "@/lib/content";
-import { VEHICLES, type Vehicle } from "@/lib/pricing";
+import { PriceCalculator } from "@/features/pricing/components/PriceCalculator";
+import { Band, H2 } from "@/components/ui/Section";
+import { BusinessLeadSection } from "@/features/business/components/BusinessLeadSection";
+import { Card } from "@/components/ui/Card";
+import { PageHero } from "@/components/ui/PageHero";
+import { FigmaIcon } from "@/components/ui/FigmaIcon";
+import { LinkButton } from "@/components/ui/Button";
+import { ALL_CITY_SLUGS, cityHref, cityInfo } from "@/features/cities/cities";
+import { SOLUTIONS, solutionHref } from "@/features/solutions/solutions";
+import { VEHICLES, type Vehicle } from "@/features/pricing/vehicles";
 
 /* City landing page (dostavista.ru /spb, /ekt, … equivalents), one per place in lib/regions.ts. */
 

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import "./globals.css";
 import { Inter } from "next/font/google";
 import { I18nProvider } from "@/lib/i18n";
-import { themeScript } from "@/components/theme";
+import { themeScript } from "@/components/layout/ThemeToggle";
 
 export const metadata: Metadata = {
   title: "Kuryer.net — Azərbaycanda kuryer çatdırılması",

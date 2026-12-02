@@ -1,6 +1,9 @@
 import clsx from "clsx";
-import { Band, BusinessLeadSection, H2, IntegrationsSection } from "@/components/sections";
-import { Container, LinkButton } from "@/components/ui";
+import { Band, H2 } from "@/components/ui/Section";
+import { BusinessLeadSection } from "@/features/business/components/BusinessLeadSection";
+import { IntegrationsSection } from "@/features/business/components/IntegrationsSection";
+import { Container } from "@/components/ui/Container";
+import { LinkButton } from "@/components/ui/Button";
 
 /* Figma frame "05 · Biznes üçün" (2:20241). */
 

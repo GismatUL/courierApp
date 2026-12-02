@@ -1,8 +1,11 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { StoreBadges } from "@/components/Illustrations";
-import { Band, BusinessLeadSection, Card, H2, PageHero } from "@/components/sections";
-import { LinkButton } from "@/components/ui";
+import { StoreBadges } from "@/components/ui/Illustrations";
+import { Band, H2 } from "@/components/ui/Section";
+import { BusinessLeadSection } from "@/features/business/components/BusinessLeadSection";
+import { Card } from "@/components/ui/Card";
+import { PageHero } from "@/components/ui/PageHero";
+import { LinkButton } from "@/components/ui/Button";
 import { LINKS, SOCIAL, SUPPORT, external } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Əlaqə — Kuryer.net", description: "Kuryer.net dəstək xidməti, biznes və kuryerlər üçün əlaqə məlumatları." };

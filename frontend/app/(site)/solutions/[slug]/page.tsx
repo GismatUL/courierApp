@@ -1,9 +1,14 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Band, BusinessLeadSection, Card, H2, IntegrationsSection, PageHero } from "@/components/sections";
-import { FigmaIcon, LinkButton } from "@/components/ui";
-import { SOLUTIONS, solution, solutionHref } from "@/lib/content";
+import { Band, H2 } from "@/components/ui/Section";
+import { BusinessLeadSection } from "@/features/business/components/BusinessLeadSection";
+import { Card } from "@/components/ui/Card";
+import { IntegrationsSection } from "@/features/business/components/IntegrationsSection";
+import { PageHero } from "@/components/ui/PageHero";
+import { FigmaIcon } from "@/components/ui/FigmaIcon";
+import { LinkButton } from "@/components/ui/Button";
+import { SOLUTIONS, solution, solutionHref } from "@/features/solutions/solutions";
 
 /* Industry landing page (dostavista.ru /business/dostavista-dlya-internet-magazinov, /cafedelivery, … equivalents). */
 

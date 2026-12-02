@@ -1,9 +1,10 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Band, PageHero } from "@/components/sections";
-import { LinkButton } from "@/components/ui";
-import { cityHref } from "@/lib/content";
-import { AZ_REGIONS } from "@/lib/regions";
+import { Band } from "@/components/ui/Section";
+import { PageHero } from "@/components/ui/PageHero";
+import { LinkButton } from "@/components/ui/Button";
+import { cityHref } from "@/features/cities/cities";
+import { AZ_REGIONS } from "@/lib/places";
 
 export const metadata: Metadata = { title: "Çatdırılma şəhərləri — Kuryer.net", description: "Azərbaycanın bütün şəhər və rayonlarına kuryer çatdırılması." };
 
