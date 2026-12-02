@@ -1,0 +1,140 @@
+name: Deploy backend to Fornex server
+
+# Builds vendor/ and the Vite assets on GitHub, uploads the release over SSH,
+# then on the server: switches "current", rebuilds/recreates the Docker stack
+# (PHP-FPM, nginx on :8010, queue, scheduler, PostgreSQL), runs migrations and
+# caches config/routes/views. Rolls back the code if the app doesn't answer.
+#
+# Uses the same SSH secrets as deploy-server.yml. One-time server setup:
+# deploy/backend-setup.sh
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-backend
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          extensions: intl, zip, bcmath, gd, pdo_pgsql, pgsql, exif, pcntl
+          tools: composer:v2
+          coverage: none
+
+      - name: Composer install (no dev)
+        run: composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Build admin assets (Vite)
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+
+      - name: Package release
+        run: |
+          tar --exclude=./node_modules --exclude=./tests --exclude=./storage \
+              --exclude=./.env --exclude=./public/storage \
+              -czf ../backend.tgz .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backend
+          path: backend.tgz
+          retention-days: 7
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: backend
+
+      - name: Set up SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
+          printf '%s\n' "${{ secrets.SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+          chmod 700 ~/.ssh
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+
+      - name: Upload and activate release
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+        run: |
+          RELEASE="$(date -u +%Y%m%d%H%M%S)-${GITHUB_SHA::7}"
+          PORT="${SSH_PORT:-22}"
+
+          scp -P "$PORT" backend.tgz "$SSH_USER@$SSH_HOST:/tmp/kuryer-api-$RELEASE.tgz"
+
+          ssh -p "$PORT" "$SSH_USER@$SSH_HOST" "RELEASE=$RELEASE bash -s" <<'REMOTE'
+          set -euo pipefail
+          BASE=/var/www/kuryer-api
+          NEW="$BASE/releases/$RELEASE"
+          PREV="$(readlink -f "$BASE/current" 2>/dev/null || true)"
+          dc() { docker compose -p kuryer-api --env-file "$BASE/shared/.env" -f "$BASE/current/docker/production/compose.yaml" "$@"; }
+          artisan() { dc exec -T -u www-data app php artisan "$@"; }
+
+          mkdir -p "$NEW"
+          tar -xzf "/tmp/kuryer-api-$RELEASE.tgz" -C "$NEW"
+          rm -f "/tmp/kuryer-api-$RELEASE.tgz"
+
+          # Mount points for shared storage and .env, writable cache, public/storage link
+          mkdir -p "$NEW/storage" "$NEW/bootstrap/cache"
+          touch "$NEW/.env"
+          chmod -R ugo+rwX "$NEW/bootstrap/cache"
+          ln -sfn ../storage/app/public "$NEW/public/storage"
+
+          ln -sfn "$NEW" "$BASE/current"
+
+          dc build app
+          dc up -d --force-recreate --remove-orphans
+          artisan migrate --force
+          artisan optimize
+
+          # Health check: anything below 500 from the app within 60 seconds
+          ok=0
+          for i in $(seq 1 30); do
+            code="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8010/ || true)"
+            if [ -n "$code" ] && [ "$code" != "000" ] && [ "$code" -lt 500 ]; then ok=1; break; fi
+            sleep 2
+          done
+
+          if [ "$ok" != 1 ]; then
+            echo "Health check failed (last HTTP code: ${code:-none}) - rolling back code"
+            dc logs --tail=80 app web || true
+            if [ -n "$PREV" ] && [ -d "$PREV" ]; then
+              ln -sfn "$PREV" "$BASE/current"
+              dc up -d --force-recreate --remove-orphans
+              artisan optimize || true
+            fi
+            exit 1
+          fi
+
+          # Keep the 5 newest releases
+          ls -1dt "$BASE"/releases/* | tail -n +6 | xargs -r rm -rf || true
+          docker image prune -f >/dev/null || true
+          echo "Deployed backend $RELEASE"
+          REMOTE
