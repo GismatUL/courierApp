@@ -68,7 +68,7 @@ export function OrderScreen() {
   const declaredValue = parseFloat(declared.replace(",", ".")) || 100;
   const quoteInput = useMemo(() => ({
     vehicle, mode, weight, declared_value: declaredValue, promo: appliedPromo || undefined,
-    stops: points.map((p, i) => ({ address: p.address.trim() || SAMPLE[Math.min(i, 1)].address })),
+    stops: points.map((p, i) => (p.address.trim() ? { address: p.address.trim(), place_id: p.placeId } : { address: SAMPLE[Math.min(i, 1)].address })),
     extras: { door_to_door: extras.doorToDoor, loaders: extras.loaders, thermal_bag: extras.thermalBag, sms: extras.sms },
   }), [vehicle, mode, weight, declaredValue, appliedPromo, points, extras]);
   const { quote, error: quoteError } = useQuote(quoteInput, lang);
@@ -103,7 +103,7 @@ export function OrderScreen() {
         vehicle, mode, weight, contents: what || null, fragile, oversize, declared_value: declaredValue, payment_method: payment, promo: appliedPromo || undefined,
         extras: quoteInput.extras,
         stops: points.map((p) => ({
-          address: p.address.trim(), time_window: p.window || null, contact_name: p.name || null, contact_phone: p.phone || null,
+          address: p.address.trim(), place_id: p.placeId, time_window: p.window || null, contact_name: p.name || null, contact_phone: p.phone || null,
           entrance: p.entry || null, note: p.notes || null, cash_amount: p.cash ? parseFloat(p.cashAmount.replace(",", ".")) || 0 : 0,
           contactless: !!p.contactless && !p.cash,
         })),

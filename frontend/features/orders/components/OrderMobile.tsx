@@ -9,11 +9,12 @@ import { btn } from "@/components/ui/Button";
 import { Chevron, SelectChevron } from "@/components/ui/Chevron";
 import { azn, num } from "@/lib/format";
 import { VEHICLES, type Vehicle } from "@/features/pricing/vehicles";
+import { AddressInput } from "@/features/addresses/components/AddressInput";
 import { COMPENSATION_NOTE, CONTENT_TYPES, MODES, MODE_HINT, WEIGHT_PRESETS, type Mode } from "@/features/orders/orderOptions";
 
 /* Figma frame "12 · Mobil / Sifariş" (2:20294): app header 2:20295, form 2:20296, price sheet 2:20297. */
 
-export type MobilePoint = { address: string; window: string; name: string; phone: string; entry: string; notes: string; cash: boolean; cashAmount: string; contactless: boolean };
+export type MobilePoint = { address: string; placeId?: string; window: string; name: string; phone: string; entry: string; notes: string; cash: boolean; cashAmount: string; contactless: boolean };
 type Extras = { doorToDoor: boolean; loaders: number; thermalBag: boolean; sms: boolean };
 
 export interface OrderMobileProps {
@@ -114,7 +115,7 @@ export function OrderMobile(p: OrderMobileProps) {
                   <h2 className="whitespace-pre text-[23px] font-bold">{title}</h2>
                   {i > 1 && <button type="button" onClick={() => p.removePoint(i)} className="text-sm font-semibold text-muted">Sil</button>}
                 </div>
-                <BoxField label="Ünvan · xəritədə seç ↗" normalCase><input className={input} value={pt.address} onChange={(e) => p.update(i, { address: e.target.value })} placeholder={s.address} /></BoxField>
+                <BoxField label="Ünvan · xəritədə seç ↗" normalCase><AddressInput className={input} value={pt.address} onChange={(address, placeId) => p.update(i, { address, placeId })} placeholder={s.address} /></BoxField>
                 <BoxField label="Tarix və vaxt aralığı" normalCase><input className={input} value={pt.window} onChange={(e) => p.update(i, { window: e.target.value })} placeholder={s.window} /></BoxField>
                 <BoxField label="Əlaqədar şəxs" normalCase><input className={input} value={pt.name} onChange={(e) => p.update(i, { name: e.target.value })} placeholder={s.name} /></BoxField>
                 <BoxField label="Telefon nömrəsi" normalCase><input className={input} type="tel" value={pt.phone} onChange={(e) => p.update(i, { phone: e.target.value })} placeholder={s.phone} /></BoxField>

@@ -55,7 +55,8 @@ export type QuoteInput = {
   vehicle: "foot" | "moto" | "car" | "truck";
   /** fast: now · scheduled: 4-hour interval (cheaper) · exact: the courier comes at the given time. */
   mode: "fast" | "scheduled" | "exact";
-  stops: { address: string }[];
+  /** place_id: id of a chosen suggestion (GET /places); without it the server locates the address text. */
+  stops: { address: string; place_id?: string }[];
   weight: number;
   extras?: { door_to_door?: boolean; loaders?: number; thermal_bag?: boolean; sms?: boolean };
   declared_value?: number;
@@ -102,3 +103,6 @@ export type Tracking = {
 };
 export type OrderStats = { today: number; today_delivered: number; today_open: number; month: number };
 export type Page<T> = { data: T[]; meta: { page: number; per_page: number; total: number; last_page: number } };
+
+/** GET /api/v1/places?q= — a real address; send `id` back as the stop's place_id with `label` as its address. */
+export type AddressSuggestion = { id: string; label: string; title: string; subtitle: string | null; lat: number; lng: number };

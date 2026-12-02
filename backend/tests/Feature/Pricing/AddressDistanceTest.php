@@ -1,0 +1,166 @@
+<?php
+
+namespace Tests\Feature\Pricing;
+
+use App\Modules\Clients\Models\ClientAccount;
+use App\Modules\Orders\Models\OrderStop;
+use App\Modules\Pricing\Database\Seeders\PricingSeeder;
+use App\Modules\Pricing\Services\PlaceholderDistance;
+use App\Modules\Pricing\Services\PricingRules;
+use App\Shared\Maps\Place;
+use App\Shared\Maps\PlaceToken;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+/** Address suggestions (Photon, faked) and PostGIS distances: straight line × the road factor. */
+class AddressDistanceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const FOUNTAIN = ['lat' => 40.371400, 'lng' => 49.837200];
+
+    private const HEYDAR_ALIYEV_CENTER = ['lat' => 40.395600, 'lng' => 49.867800];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(PricingSeeder::class);
+        config(['services.maps.provider' => 'photon', 'services.maps.photon_url' => 'https://photon.test']);
+        // Serialize like the file/redis stores do (serializable_classes = false: no objects come back).
+        config(['cache.stores.array.serialize' => true]);
+        Cache::forgetDriver('array');
+        $this->withHeaders(['Origin' => 'http://localhost:3000', 'Accept-Language' => 'az']);
+    }
+
+    private function feature(array $properties, float $lng, float $lat): array
+    {
+        return ['type' => 'Feature', 'properties' => [...$properties], 'geometry' => ['type' => 'Point', 'coordinates' => [$lng, $lat]]];
+    }
+
+    private function fakePhoton(array $features): void
+    {
+        Http::fake(['photon.test/*' => Http::response(['type' => 'FeatureCollection', 'features' => $features])]);
+    }
+
+    private function stop(string $title, ?string $subtitle, array $at): array
+    {
+        $place = new Place($title, $subtitle, $at['lat'], $at['lng']);
+
+        return ['address' => $place->label(), 'place_id' => PlaceToken::issue($place)];
+    }
+
+    /** Geodesic distance in km between the two test points, as PostGIS measures it. */
+    private function straightKm(): float
+    {
+        return (float) DB::selectOne(
+            'select ST_Distance(ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography, ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography) / 1000 as km',
+            [self::FOUNTAIN['lng'], self::FOUNTAIN['lat'], self::HEYDAR_ALIYEV_CENTER['lng'], self::HEYDAR_ALIYEV_CENTER['lat']],
+        )->km;
+    }
+
+    private function quote(array $stops): array
+    {
+        return $this->postJson('/api/v1/quote', ['vehicle' => 'car', 'mode' => 'fast', 'weight' => 1, 'stops' => $stops])->assertOk()->json('data');
+    }
+
+    public function test_suggestions_are_real_addresses_in_azerbaijan_with_a_place_id(): void
+    {
+        $this->fakePhoton([
+            $this->feature(['name' => '28 Mall', 'street' => 'Azadlıq prospekti', 'housenumber' => '15a', 'district' => 'Nəsimi rayonu', 'city' => 'Bakı', 'countrycode' => 'AZ', 'osm_value' => 'mall'], 49.8467, 40.3790),
+            $this->feature(['name' => '28 Mall', 'street' => 'Füzuli küçəsi', 'city' => 'Bakı', 'countrycode' => 'AZ', 'osm_value' => 'bus_stop'], 49.8454, 40.3793),
+            $this->feature(['street' => 'Nizami', 'housenumber' => '10', 'city' => 'Sumqayıt', 'countrycode' => 'AZ', 'osm_value' => 'yes'], 49.6667, 40.5978),
+            $this->feature(['name' => 'Tbilisi Mall', 'city' => 'Tbilisi', 'countrycode' => 'GE'], 44.79, 41.72),
+        ]);
+
+        $data = $this->getJson('/api/v1/places?q=28%20mall')->assertOk()->json('data');
+
+        $this->assertSame(['28 Mall, Azadlıq prospekti 15a, Nəsimi rayonu, Bakı', 'Nizami 10, Sumqayıt'], array_column($data, 'label'));
+        $this->assertSame('Azadlıq prospekti 15a, Nəsimi rayonu, Bakı', $data[0]['subtitle']);
+        $this->assertSame(['lat' => 40.379, 'lng' => 49.8467], PlaceToken::read($data[0]['id'], $data[0]['label']));
+        Http::assertSent(fn (Request $r) => $r['q'] === '28 mall' && $r['bbox'] !== null);
+    }
+
+    public function test_short_queries_and_an_unreachable_provider_give_no_suggestions(): void
+    {
+        Http::fake(['photon.test/*' => Http::response('down', 503)]);
+
+        $this->getJson('/api/v1/places?q=ni')->assertOk()->assertExactJson(['data' => []]);
+        $this->getJson('/api/v1/places?q=nizami')->assertOk()->assertExactJson(['data' => []]);
+        $this->getJson('/api/v1/places')->assertUnprocessable()->assertJsonValidationErrors('q');
+        Http::assertSentCount(1);
+    }
+
+    public function test_suggestions_are_cached(): void
+    {
+        $this->fakePhoton([$this->feature(['street' => 'Nizami', 'housenumber' => '10', 'city' => 'Bakı', 'countrycode' => 'AZ'], 49.83, 40.37)]);
+
+        $this->getJson('/api/v1/places?q=Nizami 10')->assertOk()->assertJsonCount(1, 'data');
+        $this->getJson('/api/v1/places?q=nizami  10')->assertOk()->assertJsonCount(1, 'data');
+        Http::assertSentCount(1);
+    }
+
+    public function test_chosen_suggestions_are_priced_by_postgis_straight_line_times_the_road_factor(): void
+    {
+        Http::fake();
+        $stops = [$this->stop('Fəvvarələr meydanı', 'Bakı', self::FOUNTAIN), $this->stop('Heydər Əliyev Mərkəzi', 'Bakı', self::HEYDAR_ALIYEV_CENTER)];
+
+        $straight = $this->straightKm();
+        $this->assertEqualsWithDelta(3.8, $straight, 0.3);
+
+        $quote = $this->quote($stops);
+        $this->assertEquals(round($straight * 1.3, 1), $quote['distance_km']);
+        $this->assertSame('Məsafə · '.number_format(round($straight * 1.3, 1), 1, ',', ' ').' km × 0,80 ₼', $quote['lines'][1]['label']);
+
+        app(PricingRules::class)->save(['pricing_road_factor' => '1.5']);
+        $this->assertEquals(round($straight * 1.5, 1), $this->quote($stops)['distance_km']);
+
+        // Known coordinates come from the token, so the maps provider is not asked.
+        Http::assertNothingSent();
+    }
+
+    public function test_a_place_id_only_counts_for_the_address_it_was_issued_with(): void
+    {
+        $stops = [$this->stop('Fəvvarələr meydanı', 'Bakı', self::FOUNTAIN), $this->stop('Heydər Əliyev Mərkəzi', 'Bakı', self::HEYDAR_ALIYEV_CENTER)];
+        $stops[1]['address'] = 'Mərdəkan, bağ evi';            // text changed after choosing
+        $forged = [$stops[0], ['address' => 'Heydər Əliyev Mərkəzi, Bakı', 'place_id' => '40.371500,49.837300.'.str_repeat('a', 64)]];
+
+        config(['services.maps.provider' => 'none']);
+
+        $this->assertEquals(PlaceholderDistance::leg($stops[0]['address'], 'Mərdəkan, bağ evi'), $this->quote($stops)['distance_km']);
+        $this->assertEquals(PlaceholderDistance::leg($stops[0]['address'], 'Heydər Əliyev Mərkəzi, Bakı'), $this->quote($forged)['distance_km']);
+    }
+
+    public function test_typed_addresses_are_located_by_the_provider(): void
+    {
+        $this->fakePhoton([$this->feature(['name' => 'Heydər Əliyev Mərkəzi', 'city' => 'Bakı', 'countrycode' => 'AZ'], self::HEYDAR_ALIYEV_CENTER['lng'], self::HEYDAR_ALIYEV_CENTER['lat'])]);
+
+        $quote = $this->quote([$this->stop('Fəvvarələr meydanı', 'Bakı', self::FOUNTAIN), ['address' => 'Heydər Əliyev Mərkəzi']]);
+
+        $this->assertEquals(round($this->straightKm() * 1.3, 1), $quote['distance_km']);
+    }
+
+    public function test_the_order_keeps_the_coordinates_it_was_priced_from(): void
+    {
+        Http::fake(['photon.test/*' => Http::response(['features' => []])]);
+        $this->actingAs(ClientAccount::create(['phone' => '+994501234567', 'name' => 'Rəşad']), 'client');
+        $pickup = $this->stop('Fəvvarələr meydanı', 'Bakı', self::FOUNTAIN);
+
+        $this->postJson('/api/v1/orders', [
+            'vehicle' => 'car', 'mode' => 'fast', 'weight' => 1, 'payment_method' => 'cash',
+            'stops' => [
+                [...$pickup, 'contact_phone' => '0501234567'],
+                ['address' => 'Naməlum küçə 1', 'contact_phone' => '0557654321'],
+            ],
+        ])->assertCreated()->assertJsonMissingPath('data.stops.0.location');
+
+        $located = OrderStop::query()->orderBy('position')
+            ->selectRaw('ST_Y(location::geometry) as lat, ST_X(location::geometry) as lng')->get()
+            ->map(fn ($s) => $s->lat === null ? null : [round($s->lat, 6), round($s->lng, 6)])->all();
+
+        $this->assertSame([[self::FOUNTAIN['lat'], self::FOUNTAIN['lng']], null], $located);
+    }
+}

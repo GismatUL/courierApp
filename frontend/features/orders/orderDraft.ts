@@ -3,7 +3,8 @@ import type { Order } from "@/lib/api/types";
 /** sessionStorage key of an order form waiting to be restored on /order (sign-in round trip, "Təkrarla"). */
 export const DRAFT_KEY = "order-draft";
 
-export type Point = { address: string; window: string; name: string; phone: string; notes: string; entry: string; cash: boolean; cashAmount: string; contactless: boolean };
+/** placeId: id of the chosen address suggestion; cleared when the address is typed. */
+export type Point = { address: string; placeId?: string; window: string; name: string; phone: string; notes: string; entry: string; cash: boolean; cashAmount: string; contactless: boolean };
 export const emptyPoint = (): Point => ({ address: "", window: "", name: "", phone: "", notes: "", entry: "", cash: false, cashAmount: "", contactless: false });
 
 export type OrderDraft = {

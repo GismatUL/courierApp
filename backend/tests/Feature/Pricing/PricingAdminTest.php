@@ -67,8 +67,14 @@ class PricingAdminTest extends TestCase
             ->call('saveRules')
             ->assertHasErrors('settings.pricing_scheduled_discount_pct')
             ->set('settings.pricing_scheduled_discount_pct', '12.5')
+            ->set('settings.pricing_road_factor', '0.5')
+            ->call('saveRules')
+            ->assertHasErrors('settings.pricing_road_factor')
+            ->set('settings.pricing_road_factor', '1.45')
             ->call('saveRules')
             ->assertHasNoErrors();
+
+        $this->assertSame(1.45, app(PricingRules::class)->roadFactor());
 
         $this->assertSame('0.95', $car->fresh()->per_km);
         $this->assertSame('250.00', $car->fresh()->max_kg);

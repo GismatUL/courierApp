@@ -2,6 +2,7 @@ import clsx from "clsx";
 import { BoxField } from "@/components/ui/BoxField";
 import type { Point } from "@/features/orders/orderDraft";
 import { input, SAMPLE } from "@/features/orders/orderForm";
+import { AddressInput } from "@/features/addresses/components/AddressInput";
 
 export function PointCard({ index, point, onChange, onRemove }: { index: number; point: Point; onChange: (p: Partial<Point>) => void; onRemove?: () => void }) {
   const pickup = index === 0;
@@ -16,7 +17,7 @@ export function PointCard({ index, point, onChange, onRemove }: { index: number;
         {onRemove && <button type="button" onClick={onRemove} className="text-sm font-semibold text-muted hover:text-rose-600">Sil</button>}
       </div>
       <BoxField label="Ünvan · xəritədə seç  ↗" normalCase className="[&>span]:whitespace-pre">
-        <input className={input} value={point.address} onChange={(e) => onChange({ address: e.target.value })} placeholder={s.address} />
+        <AddressInput className={input} value={point.address} onChange={(address, placeId) => onChange({ address, placeId })} placeholder={s.address} />
       </BoxField>
       <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
         <BoxField label="Gün və vaxt aralığı" normalCase><input className={input} value={point.window} onChange={(e) => onChange({ window: e.target.value })} placeholder={s.window} /></BoxField>

@@ -11,11 +11,16 @@ import { apiPost, errorText } from "@/lib/api/client";
 import type { Quote } from "@/lib/api/types";
 import { useTariffs, vehicleOptions } from "@/features/pricing/quote";
 import { useI18n } from "@/lib/i18n";
+import { AddressInput } from "@/features/addresses/components/AddressInput";
 
 /** Quoted when a field is left empty (the design's sample route). */
 const CALC_SAMPLE = ["Nizami küçəsi 203, Bakı", "Mərkəzi Bulvar küçəsi 5, Ağ Şəhər"];
 
 export const vehicleIcon = { foot: Footprints, moto: Bike, car: Car, truck: Truck };
+
+/** A typed or chosen address, or the sample one when empty. */
+const stop = (f: { address: string; placeId?: string }, sample: string) =>
+  f.address.trim() ? { address: f.address.trim(), place_id: f.placeId } : { address: sample };
 
 const fieldInput = "w-full bg-transparent text-[15px] font-semibold text-ink outline-none";
 const heroField = "transition-colors hover:border-[#C9C1C1]";
@@ -24,8 +29,8 @@ const intro = "Ünvanları daxil edin, qiyməti öyrənin";
 /** Figma "Quick price calculator" — desktop 2:20459 (576 wide, p 32, radius 24, gap 24) / mobile 2:22554 (p 20, radius 20, gap 16). */
 export function PriceCalculator() {
   const { t, lang } = useI18n();
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
+  const [from, setFrom] = useState({ address: "", placeId: undefined as string | undefined });
+  const [to, setTo] = useState({ address: "", placeId: undefined as string | undefined });
   const [vehicle, setVehicle] = useState<Vehicle>("car");
   const vehicles = vehicleOptions(useTariffs());
   const offered = vehicles.some((o) => o.vehicle === vehicle);
@@ -38,7 +43,7 @@ export function PriceCalculator() {
     e.preventDefault();
     setError("");
     try {
-      const q = await apiPost<Quote>("/quote", { vehicle, mode: "fast", weight: 1, stops: [{ address: from.trim() || CALC_SAMPLE[0] }, { address: to.trim() || CALC_SAMPLE[1] }] }, lang);
+      const q = await apiPost<Quote>("/quote", { vehicle, mode: "fast", weight: 1, stops: [stop(from, CALC_SAMPLE[0]), stop(to, CALC_SAMPLE[1])] }, lang);
       setPrice(parseFloat(q.total));
     } catch (err) {
       setPrice(null);
@@ -54,10 +59,10 @@ export function PriceCalculator() {
       </div>
       <div className="flex flex-col gap-4 lg:gap-3">
         <BoxField label={t.from} className={heroField}>
-          <input className={fieldInput} value={from} onChange={(e) => setFrom(e.target.value)} placeholder="Götürülmə ünvanı" required />
+          <AddressInput className={fieldInput} value={from.address} onChange={(address, placeId) => setFrom({ address, placeId })} placeholder="Götürülmə ünvanı" required />
         </BoxField>
         <BoxField label={t.to} className={heroField}>
-          <input className={fieldInput} value={to} onChange={(e) => setTo(e.target.value)} placeholder="Çatdırılma ünvanı" required />
+          <AddressInput className={fieldInput} value={to.address} onChange={(address, placeId) => setTo({ address, placeId })} placeholder="Çatdırılma ünvanı" required />
         </BoxField>
         {/* Vehicle tabs (icon + name + capacity) instead of a dropdown; native radios keep arrow-key navigation. */}
         <fieldset className="rounded-xl border border-line bg-card p-4 leading-[1.4]">

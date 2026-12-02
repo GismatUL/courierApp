@@ -76,6 +76,7 @@ class Tariffs extends Component
             'settings.pricing_scheduled_discount_pct' => ['required', 'numeric', 'min:0', 'max:100'],
             'settings.pricing_insurance_included_value' => ['required', 'numeric', 'min:0', 'max:100000'],
             'settings.pricing_insurance_rate_pct' => ['required', 'numeric', 'min:0', 'max:100'],
+            'settings.pricing_road_factor' => ['required', 'numeric', 'min:1', 'max:3'],
         ], attributes: array_combine(
             array_map(fn ($key) => "settings.{$key}", array_keys(PricingRules::RULES)),
             array_column(PricingRules::RULES, 0),

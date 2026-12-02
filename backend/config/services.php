@@ -44,4 +44,11 @@ return [
         'max_top_up' => 5000,
     ],
 
+    // Address suggestions and coordinates (App\Shared\Maps\AddressSearch): "photon" (free, OpenStreetMap) or "none".
+    // The public Photon server is fair-use; point PHOTON_URL at a self-hosted one when traffic grows.
+    'maps' => [
+        'provider' => env('MAPS_PROVIDER', 'photon'),
+        'photon_url' => env('PHOTON_URL', 'https://photon.komoot.io'),
+    ],
+
 ];
