@@ -20,6 +20,13 @@ npm run build && npm start
 | `/courier`, `/courier/signup` | Courier landing with earnings calculator, sign-up form |
 | `/pricing` | Tariff cards per vehicle |
 | `/login`, `/login/verify` | Phone login + SMS OTP, account type selection |
+| `/register` | Sign-up (Fərdi / Biznes) — SMS code, the account is created on `/login/verify` |
+| `/contacts` | Support, business and courier contacts, messengers, app, company details, lead form |
+| `/for-legals` | Legal entities: contract steps, invoices and documents, payment by transfer |
+| `/integrations`, `/developers` | Ways to connect; business API reference (keys, quote, orders, cancel, tracking, statuses, errors) |
+| `/cities`, `/cities/[slug]` | All places of `lib/regions.ts`; one landing page per city (delivery time, vehicles, calculator) |
+| `/solutions`, `/solutions/[slug]` | Industry pages (online shops, clothes, restaurants, documents, groceries, flowers, pharmacy, furniture) — `lib/content.ts` |
+| `/terms`, `/privacy`, `/consent` | Legal texts (templates — have them checked by a lawyer) |
 | `/design-system` | Tokens and components |
 
 Dark mode (Figma frame 14 colors): the ☾/☀ toggle in the header switches it and remembers the choice; until then it follows the OS setting.  Language switcher AZ/RU/EN covers header + hero (`lib/i18n.tsx`); the rest of the copy is Azerbaijani — move it into the dictionary or `next-intl` when you add full translations.
@@ -34,6 +41,9 @@ Dark mode (Figma frame 14 colors): the ☾/☀ toggle in the header switches it 
 - Order form → `POST /orders` with an `Idempotency-Key` (one per filled-in form). Signed out: the form is kept in `sessionStorage` (`order-draft`), the visitor signs in and comes back to `/order` (`afterLogin()` in `lib/api.ts`). Payment: cash (to the courier), balance (debited when placed; refused if too low) or card (the browser goes on to the checkout; a courier is assigned after payment). The card provider is a placeholder: its checkout is `/payments/test` ("TEST ÖDƏNİŞİ", success / decline buttons, no money moves) until a real gateway is chosen. Cancelled paid orders are refunded to the balance.
 - Tracking: `/tracking?id=KN…` ← `GET /track/{id}` (polls every 15 s while a courier has the order; without `id` it shows a lookup form). Owners also get contacts, the price, the delivery photo (`/orders/{id}/proof`) and the rating form (`POST /orders/{id}/rating`). Dashboard tracking ids and the order confirmation link here. The map is still the schematic `BakuMap` and the ETA an estimate (no courier GPS yet).
 - Prices: only the API calculates them. The calculator and the order page call `POST /quote` (`lib/quote.ts` `useQuote`, debounced 300 ms; empty addresses are quoted as the design's sample route); promo codes are checked there and the reason is shown when one does not apply. `/pricing` reads `GET /tariffs` (falls back to `VEHICLES` in `lib/pricing.ts`, which otherwise only holds labels, capacities and max weight).
+
+- Order options (as on dostavista.ru): three timing modes — `fast`, `exact` (the pickup's time window is required) and `scheduled` (4-hour interval, discounted); quick picks for contents and weight; `fragile` / `oversize` flags on the order and `contactless` per drop-off (refused where cash is collected). Copy lives in `lib/orderOptions.ts`.
+- Store, messenger and social links come from `NEXT_PUBLIC_*` env vars (`lib/site.ts`, see `.env.example`); unset ones point to `/contacts`. Company details there are placeholders.
 
 Leads, applications, cities, FAQ, website accounts, tariffs and promo codes are managed in the admin under **Sayt**. In development SMS codes are written to `backend/storage/logs/laravel.log`.
 

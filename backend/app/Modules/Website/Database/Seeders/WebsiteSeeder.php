@@ -35,7 +35,7 @@ class WebsiteSeeder extends Seeder
     /** [question, mobile wording, answer] */
     private const FAQ = [
         ['Necə sifariş verə bilərəm?', 'Necə sifariş verə bilərəm?', 'Ünvanları daxil edin, nəqliyyat seçin və qiyməti hesablayın. Sifarişi təsdiq etdikdən sonra uyğun kuryer tapacağıq.'],
-        ['Çatdırılmanı konkret vaxta sifariş etmək olar?', 'Konkret vaxta sifariş olar?', 'Bəli. «Planlı» rejimini seçib tarix və vaxt aralığını göstərin. 4 saatlıq interval seçsəniz qiymət daha ucuz olur.'],
+        ['Çatdırılmanı konkret vaxta sifariş etmək olar?', 'Konkret vaxta sifariş olar?', 'Bəli. «Dəqiq vaxt» rejimində kuryer göstərdiyiniz vaxtda gəlir. «Planlı» rejimində 4 saatlıq interval seçirsiniz — bu, daha ucuzdur.'],
         ['Çatdırılma nə qədər vaxt aparır?', 'Çatdırılma nə qədər vaxt aparır?', 'Ekspress çatdırılma şəhər daxilində 30–60 dəqiqə, şəhərlərarası çatdırılma isə məsafədən asılı olaraq həmin gün ərzində həyata keçirilir.'],
         ['Qiymət necə hesablanır?', 'Qiymət necə hesablanır?', 'Yekun qiymət məsafə, nəqliyyat növü, çəki, əlavə ünvanların sayı, gözləmə vaxtı və əlavə xidmətlərdən asılıdır.'],
         ['Biznes üçün müqavilə bağlamaq mümkündür?', 'Biznes müqaviləsi mümkündür?', 'Bəli. Ayda 30+ çatdırılma üçün xüsusi tariflər, şəxsi menecer, post-ödəniş və hesab-faktura ilə iş təklif edirik.'],

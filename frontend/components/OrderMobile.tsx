@@ -6,22 +6,24 @@ import { BakuMap } from "./BakuMap";
 import { BoxField } from "./PriceCalculator";
 import { FigmaIcon, btn, Chevron, SelectChevron } from "./ui";
 import { azn, num, VEHICLES, type Vehicle } from "@/lib/pricing";
+import { COMPENSATION_NOTE, CONTENT_TYPES, MODES, MODE_HINT, WEIGHT_PRESETS, type Mode } from "@/lib/orderOptions";
 
 /* Figma frame "12 · Mobil / Sifariş" (2:20294): app header 2:20295, form 2:20296, price sheet 2:20297. */
 
-export type MobilePoint = { address: string; window: string; name: string; phone: string; entry: string; notes: string; cash: boolean; cashAmount: string };
+export type MobilePoint = { address: string; window: string; name: string; phone: string; entry: string; notes: string; cash: boolean; cashAmount: string; contactless: boolean };
 type Extras = { doorToDoor: boolean; loaders: number; thermalBag: boolean; sms: boolean };
 
 export interface OrderMobileProps {
   vehicle: Vehicle; setVehicle: (v: Vehicle) => void;
   /** Vehicles offered, with capacity copy (`vehicleOptions()` in lib/quote.ts). */
   vehicles: { vehicle: Vehicle; capacity: string }[];
-  mode: "fast" | "scheduled"; setMode: (m: "fast" | "scheduled") => void;
+  mode: Mode; setMode: (m: Mode) => void;
   points: MobilePoint[]; update: (i: number, p: Partial<MobilePoint>) => void; addPoint: () => void; removePoint: (i: number) => void;
   weight: number; setWeight: (n: number) => void; maxKg: number;
   /** Declared value included in the price, e.g. "100" (insurance rule from GET /api/v1/tariffs). */
   insured: string;
   what: string; setWhat: (s: string) => void; declared: string; setDeclared: (s: string) => void;
+  fragile: boolean; setFragile: (b: boolean) => void; oversize: boolean; setOversize: (b: boolean) => void;
   extras: Extras; toggleExtra: (k: keyof Extras) => void;
   /** Price tag per extra from the admin price list; an extra without one is switched off and hidden. */
   extraPrices: Partial<Record<keyof Extras, string>>;
@@ -88,15 +90,15 @@ export function OrderMobile(p: OrderMobileProps) {
               ))}
             </div>
             <p className="text-[11px] text-muted">Piyada 15 kq · Moto 30 kq · Avto 200 kq · Yük 1 500 kq</p>
-            <div className="flex gap-2.5">
-              {([["fast", "Sürətli", "30–60 dəq"], ["scheduled", "Planlı", "4 saatlıq interval"]] as const).map(([m, t, d]) => (
-                <button key={m} type="button" aria-pressed={p.mode === m} onClick={() => p.setMode(m)} className={clsx("flex w-[150px] flex-col items-start gap-4 rounded-[20px] p-[14px] text-left", p.mode === m ? "bg-brand-surface" : "bg-surface")}>
+            <div className="grid grid-cols-3 gap-2">
+              {MODES.map(({ mode: m, title: t, short: d }) => (
+                <button key={m} type="button" aria-pressed={p.mode === m} onClick={() => p.setMode(m)} className={clsx("flex min-w-0 flex-col items-start gap-4 rounded-[20px] p-[14px] text-left", p.mode === m ? "bg-brand-surface" : "bg-surface")}>
                   <span className={clsx("text-[15px] font-semibold", p.mode === m ? "text-link" : "text-ink")}>{`${p.mode === m ? "●" : "○"} ${t}`}</span>
                   <span className="text-xs text-muted">{d}</span>
                 </button>
               ))}
             </div>
-            <p className="whitespace-pre text-sm font-semibold text-link">{p.mode === "fast" ? "Bu gün · İndi  " : "15 noyabr · 10:00–14:00  "}<Chevron className="align-middle" /></p>
+            <p className="text-[13px] text-muted">{MODE_HINT[p.mode]}</p>
           </Card>
 
           {/* Route points 2:22938 / 2:22960 */}
@@ -115,6 +117,11 @@ export function OrderMobile(p: OrderMobileProps) {
                 <BoxField label="Telefon nömrəsi" normalCase><input className={input} type="tel" value={pt.phone} onChange={(e) => p.update(i, { phone: e.target.value })} placeholder={s.phone} /></BoxField>
                 <BoxField label="Giriş, mərtəbə, mənzil" normalCase><input className={input} value={pt.entry} onChange={(e) => p.update(i, { entry: e.target.value })} placeholder="2-ci giriş, mərtəbə 3, mənzil 12" /></BoxField>
                 <BoxField label="Kuryerə qeyd" normalCase><input className={input} value={pt.notes} onChange={(e) => p.update(i, { notes: e.target.value })} placeholder="Gəlməzdən əvvəl zəng edin" /></BoxField>
+                {i > 0 && !pt.cash && (
+                  <button type="button" role="checkbox" aria-checked={!!pt.contactless} onClick={() => p.update(i, { contactless: !pt.contactless })} className="whitespace-pre text-left text-sm font-medium">
+                    {`${pt.contactless ? "☑" : "☐"}  Kontaktsız çatdırılma`}
+                  </button>
+                )}
                 <button type="button" role="checkbox" aria-checked={pt.cash} onClick={() => p.update(i, { cash: !pt.cash })} className="whitespace-pre text-left text-sm font-medium">
                   {`${pt.cash ? "●" : "○"}  ${s.cash}`}
                 </button>
@@ -133,10 +140,25 @@ export function OrderMobile(p: OrderMobileProps) {
           <Card>
             <h2 className="text-2xl font-bold">Bağlama</h2>
             <BoxField label="Nə göndərirsiniz?" normalCase><input className={input} value={p.what} onChange={(e) => p.setWhat(e.target.value)} placeholder="Geyim · 1 bağlama" /></BoxField>
+            <div className="flex flex-wrap gap-2">
+              {CONTENT_TYPES.map((c) => (
+                <button key={c} type="button" aria-pressed={p.what === c} onClick={() => p.setWhat(p.what === c ? "" : c)}
+                  className={clsx("rounded-xl px-3 py-2 text-[13px] font-semibold", p.what === c ? "bg-brand-surface text-link" : "bg-surface")}>{c}</button>
+              ))}
+            </div>
+            <button type="button" role="checkbox" aria-checked={p.fragile} onClick={() => p.setFragile(!p.fragile)} className="whitespace-pre text-left text-sm font-medium">{`${p.fragile ? "☑" : "☐"}  Kövrək bağlama`}</button>
+            <button type="button" role="checkbox" aria-checked={p.oversize} onClick={() => p.setOversize(!p.oversize)} className="whitespace-pre text-left text-sm font-medium">{`${p.oversize ? "☑" : "☐"}  İri ölçülü bağlama`}</button>
             <BoxField label="Çəki" normalCase><span className="whitespace-pre text-[15px] font-semibold">{`${p.weight} kq  ·  1–${num(p.maxKg, 0).replace(/\B(?=(\d{3})+(?!\d))/g, " ")} kq`}</span></BoxField>
+            <div className="flex flex-wrap gap-2">
+              {WEIGHT_PRESETS.filter((w) => w <= p.maxKg).map((w) => (
+                <button key={w} type="button" aria-pressed={p.weight === w} onClick={() => p.setWeight(w)}
+                  className={clsx("rounded-xl px-3 py-2 text-[13px] font-semibold", p.weight === w ? "bg-brand-surface text-link" : "bg-surface")}>{w} kq-dək</button>
+              ))}
+            </div>
             <input type="range" aria-label="Çəki" min={1} max={p.maxKg} value={p.weight} onChange={(e) => p.setWeight(+e.target.value)} className="figma-range-m" />
             <BoxField label="Bəyan edilmiş dəyər" normalCase><input className={input} inputMode="decimal" value={p.declared} onChange={(e) => p.setDeclared(e.target.value)} placeholder="100,00 ₼" /></BoxField>
             <p className="whitespace-pre text-[13px] font-medium text-link">{`✓  ${p.insured} ₼-dək dəyər daxildir`}</p>
+            <p className="text-xs text-muted">{COMPENSATION_NOTE} <Link href="/terms#compensation" className="text-link">Şərtlər ↗</Link></p>
           </Card>
 
           {/* Extras 2:22997 */}
@@ -196,7 +218,7 @@ export function OrderMobile(p: OrderMobileProps) {
           {p.quoteError && <p role="alert" className="text-sm font-semibold text-brand-500">{p.quoteError}</p>}
           <button type="submit" disabled={p.placing} aria-busy={p.placing} className={btn("accent", "lg", "w-full whitespace-pre")}>{`Sifariş et · ${azn(p.total)}  →`}</button>
           {p.placeError && <p role="alert" className="text-sm font-semibold text-brand-500">{p.placeError}</p>}
-          <p className="text-[11px] text-muted">Təsdiqləməklə xidmət şərtləri ilə razılaşırsınız.</p>
+          <p className="text-[11px] text-muted">Təsdiqləməklə <Link href="/terms" className="text-link">xidmət şərtləri</Link> ilə razılaşırsınız.</p>
         </div>
       </form>
     </div>

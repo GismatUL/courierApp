@@ -16,7 +16,7 @@ class QuoteRequest extends FormRequest
     {
         return [
             'vehicle' => ['required', Rule::enum(Vehicle::class)],
-            'mode' => ['required', Rule::in(['fast', 'scheduled'])],
+            'mode' => ['required', Rule::in(['fast', 'scheduled', 'exact'])],
             'stops' => ['required', 'array', 'min:2', 'max:'.self::MAX_STOPS],
             'stops.*.address' => ['required', 'string', 'max:500'],
             'weight' => ['required', 'numeric', 'min:0', 'max:5000'],

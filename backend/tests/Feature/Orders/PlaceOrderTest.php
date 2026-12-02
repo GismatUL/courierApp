@@ -94,6 +94,34 @@ class PlaceOrderTest extends TestCase
         $this->assertSame(0, Order::count());
     }
 
+    public function test_exact_time_needs_a_pickup_time_and_handling_flags_are_stored(): void
+    {
+        $this->actingAs($this->client, 'client');
+
+        $this->postJson('/api/v1/orders', $this->body(['mode' => 'exact']))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['stops.0.time_window']);
+
+        $body = $this->body(['mode' => 'exact', 'fragile' => true, 'oversize' => true]);
+        $body['stops'][0]['time_window'] = 'Bu gün, 15:00';
+        $body['stops'][0]['contactless'] = true;   // ignored on the pickup
+        $body['stops'][1]['contactless'] = true;
+
+        // Cash to collect is handed over in person.
+        $this->postJson('/api/v1/orders', $body)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['stops.1.contactless']);
+        $body['stops'][1]['cash_amount'] = 0;
+
+        $this->postJson('/api/v1/orders', $body)
+            ->assertCreated()
+            ->assertJsonPath('data.mode', 'exact')
+            ->assertJsonPath('data.fragile', true)
+            ->assertJsonPath('data.oversize', true)
+            ->assertJsonPath('data.stops.0.contactless', false)
+            ->assertJsonPath('data.stops.1.contactless', true);
+    }
+
     public function test_promo_code_is_redeemed_once_per_order(): void
     {
         $promo = PromoCode::create(['code' => 'YAY10', 'type' => 'percent', 'value' => 10, 'max_uses' => 1]);

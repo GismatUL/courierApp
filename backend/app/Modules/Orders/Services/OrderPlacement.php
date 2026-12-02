@@ -86,6 +86,8 @@ class OrderPlacement
             'status' => OrderStatus::Searching,
             'weight' => $input['weight'],
             'contents' => $input['contents'] ?? null,
+            'fragile' => (bool) ($input['fragile'] ?? false),
+            'oversize' => (bool) ($input['oversize'] ?? false),
             'declared_value' => $input['declared_value'] ?? 0,
             'extras' => $input['extras'] ?? [],
             'distance_km' => $quote['distance_km'],
@@ -114,6 +116,8 @@ class OrderPlacement
                 'entrance' => $stop['entrance'] ?? null,
                 'note' => $stop['note'] ?? null,
                 'cash_amount' => $stop['cash_amount'] ?? 0,
+                // Leave at the door: only meaningful for drop-offs.
+                'contactless' => $i > 0 && (bool) ($stop['contactless'] ?? false),
             ]);
         }
 

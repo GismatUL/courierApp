@@ -24,6 +24,8 @@ class OrderResource extends ApiResource
             'mode' => $order->mode,
             'weight' => $order->weight,
             'contents' => $order->contents,
+            'fragile' => (bool) $order->fragile,
+            'oversize' => (bool) $order->oversize,
             'declared_value' => $order->declared_value,
             'extras' => $order->extras,
             'distance_km' => (float) $order->distance_km,
@@ -37,6 +39,7 @@ class OrderResource extends ApiResource
                 'position' => $s->position,
                 'kind' => $s->kind,
                 ...$s->only(['address', 'time_window', 'contact_name', 'contact_phone', 'entrance', 'note', 'cash_amount']),
+                'contactless' => (bool) $s->contactless,
             ])->all(),
             // Name and vehicle only; the courier's phone and live position come with tracking (step 6).
             'courier' => $order->courier ? [

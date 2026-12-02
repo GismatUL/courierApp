@@ -14,6 +14,7 @@ import { ApiError, apiSend, errorText, payOrder, type Order } from "@/lib/api";
 
 import { useI18n } from "@/lib/i18n";
 import { emptyPoint, saveDraft, takeDraft, type Point } from "@/lib/orderDraft";
+import { COMPENSATION_NOTE, CONTENT_TYPES, MODES, MODE_HINT, WEIGHT_PRESETS, modeBadge, type Mode } from "@/lib/orderOptions";
 
 /* Figma frame "02 · Sifariş yarat" (2:20231). Sample values from the design are used as placeholders. */
 
@@ -64,6 +65,12 @@ function PointCard({ index, point, onChange, onRemove }: { index: number; point:
         <BoxField label="Giriş, mərtəbə, mənzil" normalCase><input className={input} value={point.entry} onChange={(e) => onChange({ entry: e.target.value })} placeholder="2-ci giriş, 3-cü mərtəbə, mənzil 12" /></BoxField>
       </div>
       <BoxField label="Kuryer üçün qeyd" normalCase><input className={input} value={point.notes} onChange={(e) => onChange({ notes: e.target.value })} placeholder="Gəlməzdən 5 dəqiqə əvvəl zəng edin" /></BoxField>
+      {!pickup && (
+        <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-ink">
+          <input type="checkbox" disabled={point.cash} checked={!!point.contactless && !point.cash} onChange={() => onChange({ contactless: !point.contactless })} className="h-3.5 w-3.5 accent-brand-500" />
+          {point.cash ? "Kontaktsız çatdırılma — nağd pul toplananda mümkün deyil" : "Kontaktsız çatdırılma — bağlamanı qapıya qoysun"}
+        </label>
+      )}
       <div className="flex flex-wrap items-center whitespace-pre text-sm font-medium text-ink">
         <button type="button" role="checkbox" aria-checked={point.cash} onClick={() => onChange({ cash: !point.cash })}>
           {`${point.cash ? "●" : "○"}  ${s.cash}`}
@@ -86,11 +93,13 @@ function PointCard({ index, point, onChange, onRemove }: { index: number; point:
 
 export default function OrderPage() {
   const [vehicle, setVehicle] = useState<Vehicle>("car");
-  const [mode, setMode] = useState<"fast" | "scheduled">("fast");
+  const [mode, setMode] = useState<Mode>("fast");
   const [points, setPoints] = useState<Point[]>([emptyPoint(), emptyPoint()]);
   const [weight, setWeight] = useState(5);
   const [what, setWhat] = useState("");
   const [declared, setDeclared] = useState("");
+  const [fragile, setFragile] = useState(false);
+  const [oversize, setOversize] = useState(false);
   const [extras, setExtras] = useState({ doorToDoor: true, loaders: 0, thermalBag: false, sms: true });
   const [payment, setPayment] = useState<"cash" | "card" | "balance">("cash");
   const [promo, setPromo] = useState("");
@@ -107,7 +116,7 @@ export default function OrderPage() {
     const draft = takeDraft();
     if (!draft) return;
     setVehicle(draft.vehicle); setMode(draft.mode); setPoints(draft.points); setWeight(draft.weight); setWhat(draft.what);
-    setDeclared(draft.declared); setExtras(draft.extras); setPayment(draft.payment); setPromo(draft.promo); setAppliedPromo(draft.appliedPromo);
+    setDeclared(draft.declared); setFragile(!!draft.fragile); setOversize(!!draft.oversize); setExtras(draft.extras); setPayment(draft.payment); setPromo(draft.promo); setAppliedPromo(draft.appliedPromo);
   }, []);
 
   // Priced by the API; until addresses are typed the design's sample route is quoted.
@@ -141,16 +150,18 @@ export default function OrderPage() {
 
   const placeOrder = async () => {
     if (points.some((p) => !p.address.trim())) return setPlaceError("Bütün ünvanları daxil edin.");
+    if (mode === "exact" && !points[0].window.trim()) return setPlaceError("Dəqiq vaxt üçün götürülmə vaxtını yazın.");
     setPlacing(true);
     setPlaceError("");
     idempotencyKey.current ||= crypto.randomUUID();
     try {
       const order = await apiSend<Order>("POST", "/orders", {
-        vehicle, mode, weight, contents: what || null, declared_value: declaredValue, payment_method: payment, promo: appliedPromo || undefined,
+        vehicle, mode, weight, contents: what || null, fragile, oversize, declared_value: declaredValue, payment_method: payment, promo: appliedPromo || undefined,
         extras: quoteInput.extras,
         stops: points.map((p) => ({
           address: p.address.trim(), time_window: p.window || null, contact_name: p.name || null, contact_phone: p.phone || null,
           entrance: p.entry || null, note: p.notes || null, cash_amount: p.cash ? parseFloat(p.cashAmount.replace(",", ".")) || 0 : 0,
+          contactless: !!p.contactless && !p.cash,
         })),
       }, lang, { "Idempotency-Key": idempotencyKey.current });
       setPlaced(order);
@@ -159,7 +170,7 @@ export default function OrderPage() {
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) {
         // Sign in first; the form is kept in this tab and restored on return.
-        saveDraft({ vehicle, mode, points, weight, what, declared, extras, payment, promo, appliedPromo });
+        saveDraft({ vehicle, mode, points, weight, what, declared, fragile, oversize, extras, payment, promo, appliedPromo });
         try {
           sessionStorage.setItem("after-login", "/order");
         } catch {}
@@ -203,6 +214,7 @@ export default function OrderPage() {
       points={points} update={update} addPoint={() => setPoints((ps) => [...ps, emptyPoint()])} removePoint={(i) => setPoints((ps) => ps.filter((_, j) => j !== i))}
       weight={weight} setWeight={setWeight} maxKg={maxKg} insured={insured}
       what={what} setWhat={setWhat} declared={declared} setDeclared={setDeclared}
+      fragile={fragile} setFragile={setFragile} oversize={oversize} setOversize={setOversize}
       extras={extras} extraPrices={Object.fromEntries(extraList.map((x) => [x.key, x.price]))} toggleExtra={(k) => setExtras((e) => (k === "loaders" ? { ...e, loaders: e.loaders ? 0 : 1 } : { ...e, [k]: !e[k] }))}
       payment={payment} setPayment={setPayment}
       promo={promo} setPromo={setPromo} applyPromo={() => setAppliedPromo(promo)} promoNote={promoNote} quoteError={quoteError}
@@ -248,8 +260,8 @@ export default function OrderPage() {
                   </button>
                 ))}
               </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                {([["fast", "Sürətli", "İndi · təxmini 30–60 dəqiqə"], ["scheduled", "Planlı", "4 saatlıq interval · daha sərfəli"]] as const).map(([m, t, d]) => (
+              <div className="grid gap-4 sm:grid-cols-3">
+                {MODES.map(({ mode: m, title: t, text: d }) => (
                   <button
                     type="button"
                     key={m}
@@ -262,7 +274,7 @@ export default function OrderPage() {
                   </button>
                 ))}
               </div>
-              <p className="text-[13px] text-muted">Planlı vaxt nümunəsi: 15 noyabr, 10:00–14:00</p>
+              <p className="text-[13px] text-muted">{MODE_HINT[mode]}</p>
             </StepCard>
 
             {/* 02 · Route details 2:21294 */}
@@ -283,6 +295,18 @@ export default function OrderPage() {
                 <BoxField label="Bağlamanın tərkibi" normalCase><input className={input} value={what} onChange={(e) => setWhat(e.target.value)} placeholder="Geyim · 1 bağlama" /></BoxField>
                 <BoxField label="Bəyan edilmiş dəyər" normalCase><input className={input} inputMode="decimal" value={declared} onChange={(e) => setDeclared(e.target.value)} placeholder="100,00 ₼" /></BoxField>
               </div>
+              <div className="flex flex-wrap gap-2" aria-label="Nə göndərirsiniz?">
+                {CONTENT_TYPES.map((c) => (
+                  <button key={c} type="button" aria-pressed={what === c} onClick={() => setWhat(what === c ? "" : c)}
+                    className={clsx("rounded-xl px-3 py-2 text-[13px] font-semibold", what === c ? "bg-brand-surface text-link" : "bg-surface text-ink")}>
+                    {c}
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-wrap gap-4 text-sm font-medium text-ink">
+                <label className="flex cursor-pointer items-center gap-2"><input type="checkbox" checked={fragile} onChange={() => setFragile(!fragile)} className="h-3.5 w-3.5 accent-brand-500" />Kövrək bağlama</label>
+                <label className="flex cursor-pointer items-center gap-2"><input type="checkbox" checked={oversize} onChange={() => setOversize(!oversize)} className="h-3.5 w-3.5 accent-brand-500" />İri ölçülü (çantaya sığmır)</label>
+              </div>
               <label htmlFor="weight" className="whitespace-pre text-base font-semibold text-ink">
                 {"Bağlamanın çəkisi                                                  "}{weight} kq
               </label>
@@ -296,8 +320,17 @@ export default function OrderPage() {
                 className="figma-range"
                 style={{ ["--pct" as string]: `${((weight - 1) / (maxKg - 1)) * 100}%` }}
               />
+              <div className="flex flex-wrap gap-2" aria-label="Çəki seçimi">
+                {WEIGHT_PRESETS.filter((w) => w <= maxKg).map((w) => (
+                  <button key={w} type="button" aria-pressed={weight === w} onClick={() => setWeight(w)}
+                    className={clsx("rounded-xl px-3 py-2 text-[13px] font-semibold", weight === w ? "bg-brand-surface text-link" : "bg-surface text-ink")}>
+                    {w} kq-dək
+                  </button>
+                ))}
+              </div>
               <p className="whitespace-pre text-xs text-muted">{`1 kq                                                                                           ${maxKg} kq`}</p>
-              <a href="#" className="whitespace-pre text-[13px] font-medium text-link">{`✓  ${insured} ₼-dək bəyan edilmiş dəyər daxildir. Sığorta şərtləri  ↗`}</a>
+              <Link href="/terms#compensation" className="whitespace-pre text-[13px] font-medium text-link">{`✓  ${insured} ₼-dək bəyan edilmiş dəyər daxildir. Sığorta şərtləri  ↗`}</Link>
+              <p className="text-[13px] text-muted">{COMPENSATION_NOTE}</p>
             </StepCard>
 
             {/* 04 · Extras 2:21368 */}
@@ -339,7 +372,7 @@ export default function OrderPage() {
                 <button type="button" onClick={() => setAppliedPromo(promo)} className={btn("soft", "lg", "self-start")}>Tətbiq et</button>
               </div>
               {promoNote && <p role="status" className={clsx("-mt-3 text-[13px] font-semibold", quote?.promo?.applied ? "text-emerald-600" : "text-brand-500")}>{promoNote}</p>}
-              <p className="text-[13px] text-muted">Sifariş verərək istifadə şərtləri və məxfilik siyasəti ilə razılaşırsınız.</p>
+              <p className="text-[13px] text-muted">Sifariş verərək <Link href="/terms" className="text-link hover:underline">istifadə şərtləri</Link> və <Link href="/privacy" className="text-link hover:underline">məxfilik siyasəti</Link> ilə razılaşırsınız.</p>
             </StepCard>
           </div>
 
@@ -351,7 +384,7 @@ export default function OrderPage() {
               <p className="whitespace-pre text-[15px] font-semibold text-ink">{`${from}  →  ${to}`}</p>
               <p className="whitespace-pre text-[13px] text-muted">{`${num(km, 1)} km  ·  ${VEHICLES[vehicle].label}  ·  1 bağlama`}</p>
               <span className="w-[190px] rounded-xl bg-brand-surface p-2.5 text-[13px] font-semibold text-link">
-                {mode === "fast" ? "Sürətli · 30–60 dəq" : "Planlı · 4 saat"}
+                {modeBadge(mode)}
               </span>
               {price.lines.map((l) => (
                 <div key={l.label} className="flex gap-3 text-sm">

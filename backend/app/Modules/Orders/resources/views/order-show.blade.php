@@ -14,7 +14,7 @@
                 <div class="flex flex-wrap items-center gap-3">
                     <h2 class="font-mono text-lg font-semibold">#{{ $order->tracking_id }}</h2>
                     <x-orders::status :status="$status" />
-                    <span class="text-sm text-muted">{{ $order->vehicle->label() }} · {{ $order->mode === 'scheduled' ? 'Planlı' : 'Sürətli' }} · {{ number_format((float) $order->distance_km, 1, ',', '') }} km · {{ (float) $order->weight }} kq</span>
+                    <span class="text-sm text-muted">{{ $order->vehicle->label() }} · {{ ['scheduled' => 'Planlı', 'exact' => 'Dəqiq vaxt'][$order->mode] ?? 'Sürətli' }} · {{ number_format((float) $order->distance_km, 1, ',', '') }} km · {{ (float) $order->weight }} kq</span>
                 </div>
                 <ol class="flex flex-col gap-3">
                     @foreach ($order->stops as $stop)
@@ -33,6 +33,7 @@
                                 @if ((float) $stop->cash_amount > 0)
                                     <p class="font-semibold text-amber-700">{{ $stop->kind === 'pickup' ? 'Kuryer göndərənə ödəyir' : 'Alıcıdan toplanacaq' }}: {{ $money($stop->cash_amount) }}</p>
                                 @endif
+                                @if ($stop->contactless)<p class="font-semibold">Kontaktsız çatdırılma — qapıya qoyulsun</p>@endif
                                 @if ($stop->note)<p class="text-muted">«{{ $stop->note }}»</p>@endif
                             </div>
                         </li>
@@ -40,6 +41,9 @@
                 </ol>
                 @if ($order->contents || (float) $order->declared_value > 0)
                     <p class="text-sm text-muted">Bağlama: {{ $order->contents ?? '—' }} · Bəyan edilmiş dəyər {{ $money($order->declared_value) }}</p>
+                @endif
+                @if ($order->fragile || $order->oversize)
+                    <p class="text-sm font-semibold text-amber-700">{{ collect([$order->fragile ? 'Ehtiyatla: kövrək' : null, $order->oversize ? 'İri ölçülü bağlama' : null])->filter()->implode(' · ') }}</p>
                 @endif
             </section>
 

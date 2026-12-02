@@ -7,6 +7,7 @@ import { BoxField } from "@/components/PriceCalculator";
 import { btn, SelectChevron } from "@/components/ui";
 import { apiGet, apiPost, errorText, saveSmsFlow, type City } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import { LINKS, external } from "@/lib/site";
 
 /* Figma frame "07 · Kuryer qeydiyyatı" (2:20257), workspace 2:20259. Step 2 is the SMS screen (frame 10). */
 
@@ -87,7 +88,7 @@ export default function CourierSignup() {
           <Link href="/login" className="whitespace-pre-wrap text-sm font-semibold text-link">{"Artıq qeydiyyatdan keçmisiniz? Daxil ol  ↗"}</Link>
           <p className="whitespace-pre-wrap text-sm font-medium text-ink">
             Kuryer tətbiqini yüklə<br />
-            <a href="#">{"  App Store"}</a>{"     "}<a href="#">▷ Google Play</a>
+            <a href={LINKS.appStore} {...external(LINKS.appStore)}>{"  App Store"}</a>{"     "}<a href={LINKS.googlePlay} {...external(LINKS.googlePlay)}>▷ Google Play</a>
           </p>
         </form>
     </AuthLayout>

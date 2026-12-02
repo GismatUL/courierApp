@@ -14,7 +14,7 @@ class OrderStop extends Model
 
     protected function casts(): array
     {
-        return ['cash_amount' => 'decimal:2', 'position' => 'integer'];
+        return ['cash_amount' => 'decimal:2', 'position' => 'integer', 'contactless' => 'boolean'];
     }
 
     public function order(): BelongsTo

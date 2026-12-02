@@ -52,8 +52,8 @@ export function BusinessLeadSection() {
 }
 
 const INTEGRATIONS = [
-  { mark: "{ }", t: "API inteqrasiyası", d: "Sifarişləri və statusları mövcud sisteminizdən idarə edin.", m: "Sifarişləri sisteminizdən idarə edin.", l: "API sənədləri", href: "#" },
-  { mark: "↔", t: "E-ticarət plaginləri", d: "WooCommerce, OpenCart, Shopify və fərdi həllər.", m: "WooCommerce, OpenCart, Shopify və fərdi həllər.", l: "İnteqrasiyaları gör", href: "#" },
+  { mark: "{ }", t: "API inteqrasiyası", d: "Sifarişləri və statusları mövcud sisteminizdən idarə edin.", m: "Sifarişləri sisteminizdən idarə edin.", l: "API sənədləri", href: "/developers" },
+  { mark: "↔", t: "E-ticarət plaginləri", d: "WooCommerce, OpenCart, Shopify və fərdi həllər.", m: "WooCommerce, OpenCart, Shopify və fərdi həllər.", l: "İnteqrasiyaları gör", href: "/integrations" },
   { mark: "↗", t: "Sayt və tətbiq", d: "İstənilən cihazdan, əlavə quraşdırma olmadan sifariş.", m: "İstənilən cihazdan sifariş verin.", l: "Sifariş yarat", href: "/order" },
 ];
 
@@ -75,3 +75,37 @@ export function IntegrationsSection() {
     </Band>
   );
 }
+
+/** Hero of the secondary pages (contacts, legal, cities, solutions…): breadcrumb, eyebrow, title, lead, actions. */
+export function PageHero({ crumbs, eyebrow, title, lead, children, aside }: {
+  crumbs: [string, string?][]; eyebrow?: string; title: ReactNode; lead?: ReactNode; children?: ReactNode; aside?: ReactNode;
+}) {
+  return (
+    <section className="bg-surface">
+      <Container className="flex flex-col gap-6 py-10 leading-[1.4] lg:flex-row lg:items-start lg:gap-14 lg:py-16">
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-4">
+          <nav aria-label="Səhifə yolu" className="whitespace-pre-wrap text-[13px] font-medium text-muted">
+            {crumbs.map(([label, href], i) => (
+              <span key={label}>
+                {i > 0 && "  /  "}
+                {href ? <Link href={href} className="hover:text-ink">{label}</Link> : <span aria-current="page">{label}</span>}
+              </span>
+            ))}
+          </nav>
+          {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
+          <h1 className="text-[34px] font-bold text-ink lg:text-[48px] lg:leading-[1.25]">{title}</h1>
+          {lead && <p className="max-w-[720px] text-base text-muted lg:text-lg">{lead}</p>}
+          {children}
+        </div>
+        {aside && <div className="w-full lg:w-[520px] lg:shrink-0">{aside}</div>}
+      </Container>
+    </section>
+  );
+}
+
+/** Rounded card used across the secondary pages. */
+export const Card = ({ children, className, tone = "subtle" }: { children: ReactNode; className?: string; tone?: "subtle" | "white" | "brand" }) => (
+  <div className={clsx("flex flex-col gap-3 rounded-[20px] p-5 leading-[1.4] lg:rounded-3xl lg:p-6", { subtle: "bg-surface", white: "bg-card", brand: "bg-brand-surface" }[tone], className)}>
+    {children}
+  </div>
+);

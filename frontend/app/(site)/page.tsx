@@ -7,22 +7,24 @@ import { PhoneTracking, PhoneTrackingMobile } from "@/components/PhoneTracking";
 import { FigmaIcon, LinkButton } from "@/components/ui";
 import { Band, BusinessLeadSection, Desk, Eyebrow, H2, IntegrationsSection, Mob } from "@/components/sections";
 import { apiGet, type FaqItem } from "@/lib/api";
+import { cityHref, solutionHref } from "@/lib/content";
+import { LINKS, external } from "@/lib/site";
 import { FAQ, FAQ_MOBILE } from "@/lib/data";
 
 /* Figma frames "01 · Ana səhifə" (2:20213, desktop ≥ lg) and "11 · Mobil / Ana səhifə" (2:20276, < lg).
    Each section notes both node ids. */
 
-// [icon, desktop title, desktop text, mobile title, mobile text]
+// [icon, desktop title, desktop text, mobile title, mobile text, link]
 const CATEGORIES = [
-  ["box", "Onlayn mağazalar", "Qapıda ödənişin qəbulu", "Onlayn mağazalar", "Qapıda ödəniş"],
-  ["bag", "Geyim", "Sınaq və geri qaytarma", "Geyim", "Sınaq və qaytarma"],
-  ["food", "Restoranlar", "İsti və vaxtında", "Restoranlar", "İsti və vaxtında"],
-  ["doc", "Sənədlər", "İmzadan imzaya", "Sənədlər", "İmzadan imzaya"],
-  ["bag", "Ərzaq", "Termoçanta ilə", "Ərzaq", "Termoçanta ilə"],
-  ["flower", "Güllər və hədiyyələr", "Xüsusi anlara qayğı", "Güllər və hədiyyələr", "Xüsusi anlar üçün"],
-  ["shield", "Aptek məhsulları", "Diqqətli daşınma", "Aptek", "Diqqətli daşınma"],
-  ["box", "Mebel və iri əşyalar", "1 500 kq-dək yüklər", "Mebel və iri əşyalar", "1 500 kq-dək"],
-  ["box", "Başqa bir şey?", "Sizin üçün həll tapaq", "Başqa bir şey?", "Bir həll tapaq"],
+  ["box", "Onlayn mağazalar", "Qapıda ödənişin qəbulu", "Onlayn mağazalar", "Qapıda ödəniş", solutionHref("onlayn-magazalar")],
+  ["bag", "Geyim", "Sınaq və geri qaytarma", "Geyim", "Sınaq və qaytarma", solutionHref("geyim")],
+  ["food", "Restoranlar", "İsti və vaxtında", "Restoranlar", "İsti və vaxtında", solutionHref("restoranlar")],
+  ["doc", "Sənədlər", "İmzadan imzaya", "Sənədlər", "İmzadan imzaya", solutionHref("senedler")],
+  ["bag", "Ərzaq", "Termoçanta ilə", "Ərzaq", "Termoçanta ilə", solutionHref("erzaq")],
+  ["flower", "Güllər və hədiyyələr", "Xüsusi anlara qayğı", "Güllər və hədiyyələr", "Xüsusi anlar üçün", solutionHref("guller-ve-hediyyeler")],
+  ["shield", "Aptek məhsulları", "Diqqətli daşınma", "Aptek", "Diqqətli daşınma", solutionHref("aptek")],
+  ["box", "Mebel və iri əşyalar", "1 500 kq-dək yüklər", "Mebel və iri əşyalar", "1 500 kq-dək", solutionHref("mebel-ve-iri-yukler")],
+  ["box", "Başqa bir şey?", "Sizin üçün həll tapaq", "Başqa bir şey?", "Bir həll tapaq", "/contacts#lead"],
 ];
 const CLIENTS = [
   ["ALMA market", "kitab.az", "BLOOM", "evim", "urban.store"],
@@ -65,14 +67,14 @@ export default async function Home() {
         <H2>Siz göndərin.<br className="lg:hidden" /> Biz çatdıraq.</H2>
         <Desk><p className="text-[17px] leading-[1.35] text-muted">Hər bağlama üçün uyğun kuryer və nəqliyyat.</p></Desk>
         <div className="grid grid-cols-2 gap-x-4 gap-y-6 lg:grid-cols-3 lg:items-start lg:gap-x-5 lg:gap-y-8">
-          {CATEGORIES.map(([icon, t, d, mt, md]) => (
-            <div key={t} className="flex flex-col gap-4 rounded-[20px] bg-surface p-4 leading-[1.4] lg:flex-row lg:rounded-3xl lg:p-6">
+          {CATEGORIES.map(([icon, t, d, mt, md, href]) => (
+            <Link key={t} href={href} className="flex flex-col gap-4 rounded-[20px] bg-surface p-4 leading-[1.4] transition-colors hover:bg-brand-surface lg:flex-row lg:rounded-3xl lg:p-6">
               <FigmaIcon name={icon} />
               <div className="flex flex-col gap-4 lg:leading-[1.35]">
                 <h3 className="text-base font-semibold text-ink lg:text-xl"><span className="lg:hidden">{mt}</span><span className="hidden lg:inline">{t}</span></h3>
                 <p className="text-xs text-muted lg:text-sm"><span className="lg:hidden">{md}</span><span className="hidden lg:inline">{d}</span></p>
               </div>
-            </div>
+            </Link>
           ))}
         </div>
       </Band>
@@ -221,7 +223,7 @@ export default async function Home() {
               <span className="hidden lg:inline">{"★ 4,9 / 5  ·  Nümunə tətbiq reytinqi"}</span>
             </p>
             <Mob><StoreBadges className="flex-col gap-6 [&>a]:w-full" /></Mob>
-            <Desk><p className="text-sm font-semibold">QR ilə yüklə&nbsp;&nbsp;↗</p></Desk>
+            <Desk><a href={LINKS.appStore} {...external(LINKS.appStore)} className="text-sm font-semibold">QR ilə yüklə&nbsp;&nbsp;↗</a></Desk>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/figma/phone/qr.svg" alt="Tətbiqi yükləmək üçün QR kod" width={132} height={132} />
             <p className="text-[11px]">Nümunə QR · tətbiq linki ilə əvəz edin</p>
@@ -275,7 +277,7 @@ export default async function Home() {
         <ul className="grid grid-cols-2 gap-x-4 gap-y-6 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-8">
           {[...CITY_LINKS, "Digər şəhərlər"].map((c) => (
             <li key={c}>
-              <Link href="/order" className="whitespace-pre text-base font-semibold text-link lg:text-lg">
+              <Link href={c === "Digər şəhərlər" ? "/cities" : cityHref(c)} className="whitespace-pre text-base font-semibold text-link lg:text-lg">
                 <span className="lg:hidden">{`${c} ↗`}</span>
                 <span className="hidden lg:inline">{c === "Digər şəhərlər" ? "Digər şəhərlər  ↗  ↗" : `${c}  ↗`}</span>
               </Link>
@@ -291,8 +293,8 @@ export default async function Home() {
             <h2 className="text-[28px] font-bold text-ink lg:text-[30px]">Biznes üçün<br className="lg:hidden" /> faydalı xəbərlər</h2>
             <p className="text-base text-muted"><span className="lg:hidden">Tariflər, inteqrasiyalar və çatdırılma məsləhətləri.</span><span className="hidden lg:inline">Yeni tariflər, inteqrasiyalar və çatdırılma məsləhətləri.</span></p>
           </div>
-          {["Telegram", "WhatsApp"].map((c) => (
-            <a key={c} href="#" className="whitespace-pre rounded-xl bg-brand-surface p-[18px] text-center text-[15px] font-semibold leading-[1.4] text-ink lg:w-[224px]">{`${c}  ↗`}</a>
+          {([["Telegram", LINKS.telegram], ["WhatsApp", LINKS.whatsapp]] as const).map(([c, href]) => (
+            <a key={c} href={href} {...external(href)} className="whitespace-pre rounded-xl bg-brand-surface p-[18px] text-center text-[15px] font-semibold leading-[1.4] text-ink lg:w-[224px]">{`${c}  ↗`}</a>
           ))}
         </div>
       </Band>
