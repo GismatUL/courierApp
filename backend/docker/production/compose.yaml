@@ -1,0 +1,67 @@
+# Production stack on the Fornex server, started by .github/workflows/deploy-backend.yml:
+#   docker compose -p kuryer-api --env-file /var/www/kuryer-api/shared/.env \
+#     -f /var/www/kuryer-api/current/docker/production/compose.yaml up -d
+# Code comes from the release folder ("current"); .env and storage/ live in shared/ and survive deploys.
+name: kuryer-api
+
+x-php: &php
+  image: kuryer-api-php:latest
+  restart: unless-stopped
+  volumes:
+    - /var/www/kuryer-api/current:/var/www/html
+    - /var/www/kuryer-api/shared/storage:/var/www/html/storage
+    - /var/www/kuryer-api/shared/.env:/var/www/html/.env:ro
+  environment:
+    DB_HOST: db
+    DB_PORT: 5432
+  depends_on:
+    db:
+      condition: service_healthy
+
+services:
+  app:
+    <<: *php
+    build:
+      context: /var/www/kuryer-api/current
+      dockerfile: docker/php/Dockerfile
+
+  queue:
+    <<: *php
+    command: php artisan queue:work --sleep=3 --tries=3 --max-time=3600
+    user: www-data
+
+  scheduler:
+    <<: *php
+    command: php artisan schedule:work
+    user: www-data
+
+  web:
+    image: nginx:1.29-alpine
+    restart: unless-stopped
+    ports:
+      - "8010:80"
+    volumes:
+      - /var/www/kuryer-api/current/public:/var/www/html/public:ro
+      - /var/www/kuryer-api/shared/storage/app/public:/var/www/html/storage/app/public:ro
+      - /var/www/kuryer-api/current/docker/production/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - app
+
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE}
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      TZ: Asia/Baku
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
