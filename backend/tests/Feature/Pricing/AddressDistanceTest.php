@@ -94,6 +94,31 @@ class AddressDistanceTest extends TestCase
         Http::assertSentCount(1);
     }
 
+    public function test_e_typed_for_schwa_still_finds_the_street_and_keeps_the_house_number(): void
+    {
+        $street = $this->feature(['name' => 'Səttar Bəhlulzadə küçəsi', 'district' => 'Binəqədi rayonu', 'city' => 'Bakı', 'countrycode' => 'AZ', 'osm_key' => 'highway', 'osm_value' => 'residential'], 49.83, 40.42);
+        $park = $this->feature(['name' => 'Bəhlulzadə parkı', 'city' => 'Bakı', 'countrycode' => 'AZ', 'osm_key' => 'leisure', 'osm_value' => 'park'], 49.95, 40.40);
+        // Photon matches ü/ş/ı without their marks but not ə typed as e.
+        Http::fake(fn (Request $r) => Http::response(['features' => str_contains($r['q'], 'ə') ? [$park, $street] : []]));
+
+        $data = $this->getJson('/api/v1/places?q='.urlencode('settar behlulzade 59'))->assertOk()->json('data');
+
+        // the street matches every typed word, so it comes first; the number stays on the street, not on the park
+        $this->assertSame(['Səttar Bəhlulzadə küçəsi 59, Binəqədi rayonu, Bakı', 'Bəhlulzadə parkı, Bakı'], array_column($data, 'label'));
+        Http::assertSentCount(2);
+        Http::assertSent(fn (Request $r) => $r['q'] === 'səttar bəhlulzadə 59');
+    }
+
+    public function test_an_error_page_is_not_cached_as_nothing_found(): void
+    {
+        Http::fakeSequence('photon.test/*')
+            ->push('<html>Too many requests</html>', 200, ['Content-Type' => 'text/html'])
+            ->push(['features' => [$this->feature(['name' => '28 Mall', 'city' => 'Bakı', 'countrycode' => 'AZ'], 49.84, 40.37)]]);
+
+        $this->getJson('/api/v1/places?q=28 mall')->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson('/api/v1/places?q=28 mall')->assertOk()->assertJsonPath('data.0.label', '28 Mall, Bakı');
+    }
+
     public function test_suggestions_are_cached(): void
     {
         $this->fakePhoton([$this->feature(['street' => 'Nizami', 'housenumber' => '10', 'city' => 'Bakı', 'countrycode' => 'AZ'], 49.83, 40.37)]);
