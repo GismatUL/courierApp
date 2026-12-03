@@ -16,16 +16,18 @@ use Illuminate\Validation\ValidationException;
 class QuoteService
 {
     public function __construct(
+        private readonly RoutePoints $points,
         private readonly DistanceProvider $distance,
         private readonly PricingRules $rules,
         private readonly PromoCodes $promos,
     ) {}
 
     /**
-     * @param  array{vehicle: string, mode: string, stops: list<array{address: string}>, weight: float|int|string,
+     * @param  array{vehicle: string, mode: string, stops: list<array{address: string, place_id?: ?string}>, weight: float|int|string,
      *     extras?: array<string, bool|int>, declared_value?: float|int|string|null, promo?: ?string}  $input
      * @return array{vehicle: string, distance_km: float, lines: list<array{code: string, label: string, amount: string}>,
-     *     total: string, currency: string, promo: ?array{code: string, applied: bool, message: ?string}, promo_code: ?PromoCode, discount: float}
+     *     total: string, currency: string, promo: ?array{code: string, applied: bool, message: ?string}, promo_code: ?PromoCode, discount: float,
+     *     points: list<RoutePoint>}
      */
     public function quote(array $input, ?ClientAccount $client = null): array
     {
@@ -41,7 +43,8 @@ class QuoteService
             throw ValidationException::withMessages(['weight' => __(':vehicle üçün maksimum çəki :max kq-dır.', ['vehicle' => $tariff->vehicle->label(), 'max' => $this->num((float) $tariff->max_kg, 0)])]);
         }
 
-        $km = $this->distance->kilometres(array_column($input['stops'], 'address'));
+        $points = $this->points->resolve($input['stops']);
+        $km = $this->distance->kilometres($points);
         $dropOffs = count($input['stops']) - 1;
         $extras = $input['extras'] ?? [];
         $prices = PriceExtra::query()->where('status', true)->pluck('price', 'code')->map(fn ($p) => (float) $p);
@@ -112,6 +115,7 @@ class QuoteService
             // for the Orders module (not part of the API response)
             'promo_code' => $promo,
             'discount' => $promoDiscount,
+            'points' => $points,
         ];
     }
 

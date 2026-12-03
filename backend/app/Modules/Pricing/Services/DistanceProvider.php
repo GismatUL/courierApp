@@ -3,11 +3,11 @@
 namespace App\Modules\Pricing\Services;
 
 /**
- * Road distance of a route. The maps provider is not chosen yet (Google / Yandex / OSRM), so the bound
- * implementation is PlaceholderDistance; bind a real one in PricingServiceProvider when it is.
+ * Distance of a route in km. Bound to PostgisDistance (straight line × road factor); a routing provider
+ * (OSRM, Google, …) can implement this later for real road distances.
  */
 interface DistanceProvider
 {
-    /** @param list<string> $addresses pickup first, then the drop-offs in order */
-    public function kilometres(array $addresses): float;
+    /** @param list<RoutePoint> $points pickup first, then the drop-offs in order */
+    public function kilometres(array $points): float;
 }

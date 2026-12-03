@@ -12,9 +12,12 @@ class OrderStop extends Model
 
     protected $guarded = ['id'];
 
+    /** PostGIS geography (WKB); read with ST_X/ST_Y when needed. */
+    protected $hidden = ['location'];
+
     protected function casts(): array
     {
-        return ['cash_amount' => 'decimal:2', 'position' => 'integer'];
+        return ['cash_amount' => 'decimal:2', 'position' => 'integer', 'contactless' => 'boolean'];
     }
 
     public function order(): BelongsTo

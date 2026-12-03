@@ -2,7 +2,8 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
 import { useI18n } from "@/lib/i18n";
-import { matchesPlace, usePlaces } from "@/lib/places";
+import { matchesPlace } from "@/lib/places";
+import { usePlaces } from "@/lib/usePlaces";
 import { Chevron } from "@/components/ui/Chevron";
 
 /** City trigger + "Çatdırılma bölgəniz" dialog (updated Figma header › Selected city).

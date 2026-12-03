@@ -3,11 +3,14 @@ import type { Order } from "@/lib/api/types";
 /** sessionStorage key of an order form waiting to be restored on /order (sign-in round trip, "Təkrarla"). */
 export const DRAFT_KEY = "order-draft";
 
-export type Point = { address: string; window: string; name: string; phone: string; notes: string; entry: string; cash: boolean; cashAmount: string };
-export const emptyPoint = (): Point => ({ address: "", window: "", name: "", phone: "", notes: "", entry: "", cash: false, cashAmount: "" });
+/** placeId: id of the chosen address suggestion; cleared when the address is typed. */
+export type Point = { address: string; placeId?: string; window: string; name: string; phone: string; notes: string; entry: string; cash: boolean; cashAmount: string; contactless: boolean };
+export const emptyPoint = (): Point => ({ address: "", window: "", name: "", phone: "", notes: "", entry: "", cash: false, cashAmount: "", contactless: false });
 
 export type OrderDraft = {
   vehicle: Order["vehicle"]; mode: Order["mode"]; points: Point[]; weight: number; what: string; declared: string;
+  /** Optional so drafts saved before these fields existed still load. */
+  fragile?: boolean; oversize?: boolean;
   extras: { doorToDoor: boolean; loaders: number; thermalBag: boolean; sms: boolean };
   payment: "cash" | "card" | "balance"; promo: string; appliedPromo: string;
 };
@@ -38,6 +41,8 @@ export function draftFromOrder(o: Order): OrderDraft {
     mode: o.mode,
     weight: parseFloat(o.weight) || 1,
     what: o.contents ?? "",
+    fragile: !!o.fragile,
+    oversize: !!o.oversize,
     declared: declared > 0 ? String(declared) : "",
     extras: { doorToDoor: !!extras.door_to_door, loaders: Number(extras.loaders) || 0, thermalBag: !!extras.thermal_bag, sms: !!extras.sms },
     payment: o.payment_method === "card" || o.payment_method === "balance" ? o.payment_method : "cash",
@@ -48,7 +53,7 @@ export function draftFromOrder(o: Order): OrderDraft {
       return {
         ...emptyPoint(),
         address: s.address, name: s.contact_name ?? "", phone: s.contact_phone ?? "", entry: s.entrance ?? "", notes: s.note ?? "",
-        cash: cash > 0, cashAmount: cash > 0 ? String(cash) : "",
+        cash: cash > 0, cashAmount: cash > 0 ? String(cash) : "", contactless: !!s.contactless,
       };
     }),
   };

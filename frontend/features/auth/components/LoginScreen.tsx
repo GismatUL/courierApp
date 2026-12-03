@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
 import { AuthLayout, authInput } from "@/features/auth/components/AuthLayout";
@@ -98,10 +99,13 @@ export function LoginScreen() {
         </div>
         <button type="submit" disabled={busy} aria-busy={busy} className={btn("accent", "lg", "w-full whitespace-pre")}>{"Hesaba daxil ol  →"}</button>
         {error && <p role="alert" className="-mt-2 text-sm font-semibold text-brand-500">{error}</p>}
-        <p className="text-[13px] text-muted">Davam etməklə istifadə şərtləri və məxfilik siyasəti ilə razılaşırsınız.</p>
+        <p className="text-[13px] text-muted">Davam etməklə <Link href="/terms" className="text-link hover:underline">istifadə şərtləri</Link> və <Link href="/privacy" className="text-link hover:underline">məxfilik siyasəti</Link> ilə razılaşırsınız.</p>
         <button type="button" onClick={goToSms} className="text-left text-sm font-medium text-link hover:underline">
           Şifrə ilə daxil ola bilmirsiniz? SMS kodu ilə daxil olun →
         </button>
+        <p className="text-sm text-muted">
+          Hesabınız yoxdur? <Link href="/register" className="font-semibold text-link hover:underline">Qeydiyyatdan keçin</Link>
+        </p>
       </form>
     </AuthLayout>
   );

@@ -2,8 +2,8 @@ import Link from "next/link";
 import { Band, H2 } from "@/components/ui/Section";
 
 const INTEGRATIONS = [
-  { mark: "{ }", t: "API inteqrasiyası", d: "Sifarişləri və statusları mövcud sisteminizdən idarə edin.", m: "Sifarişləri sisteminizdən idarə edin.", l: "API sənədləri", href: "#" },
-  { mark: "↔", t: "E-ticarət plaginləri", d: "WooCommerce, OpenCart, Shopify və fərdi həllər.", m: "WooCommerce, OpenCart, Shopify və fərdi həllər.", l: "İnteqrasiyaları gör", href: "#" },
+  { mark: "{ }", t: "API inteqrasiyası", d: "Sifarişləri və statusları mövcud sisteminizdən idarə edin.", m: "Sifarişləri sisteminizdən idarə edin.", l: "API sənədləri", href: "/developers" },
+  { mark: "↔", t: "E-ticarət plaginləri", d: "WooCommerce, OpenCart, Shopify və fərdi həllər.", m: "WooCommerce, OpenCart, Shopify və fərdi həllər.", l: "İnteqrasiyaları gör", href: "/integrations" },
   { mark: "↗", t: "Sayt və tətbiq", d: "İstənilən cihazdan, əlavə quraşdırma olmadan sifariş.", m: "İstənilən cihazdan sifariş verin.", l: "Sifariş yarat", href: "/order" },
 ];
 

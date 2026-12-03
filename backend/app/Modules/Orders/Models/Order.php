@@ -26,6 +26,8 @@ class Order extends Model
             'weight' => 'decimal:2',
             'declared_value' => 'decimal:2',
             'extras' => 'array',
+            'fragile' => 'boolean',
+            'oversize' => 'boolean',
             'distance_km' => 'decimal:1',
             'price_lines' => 'array',
             'discount' => 'decimal:2',

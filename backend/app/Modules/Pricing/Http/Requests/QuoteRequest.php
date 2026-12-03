@@ -16,9 +16,11 @@ class QuoteRequest extends FormRequest
     {
         return [
             'vehicle' => ['required', Rule::enum(Vehicle::class)],
-            'mode' => ['required', Rule::in(['fast', 'scheduled'])],
+            'mode' => ['required', Rule::in(['fast', 'scheduled', 'exact'])],
             'stops' => ['required', 'array', 'min:2', 'max:'.self::MAX_STOPS],
             'stops.*.address' => ['required', 'string', 'max:500'],
+            // id of a chosen suggestion (GET /places); an invalid one is ignored and the text is located instead
+            'stops.*.place_id' => ['sometimes', 'nullable', 'string', 'max:120'],
             'weight' => ['required', 'numeric', 'min:0', 'max:5000'],
             'extras' => ['sometimes', 'array:door_to_door,loaders,thermal_bag,sms'],
             'extras.door_to_door' => ['sometimes', 'boolean'],

@@ -3,6 +3,9 @@
 namespace App\Providers;
 
 use App\Modules\Access\Models\User;
+use App\Shared\Maps\AddressSearch;
+use App\Shared\Maps\NullAddressSearch;
+use App\Shared\Maps\PhotonAddressSearch;
 use App\Shared\View\Sidebar;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -16,7 +19,10 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        $this->app->bindIf(AddressSearch::class, fn () => match (config('services.maps.provider')) {
+            'photon' => new PhotonAddressSearch((string) config('services.maps.photon_url')),
+            default => new NullAddressSearch,
+        });
     }
 
     public function boot(): void

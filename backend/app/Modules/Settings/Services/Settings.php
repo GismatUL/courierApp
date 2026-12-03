@@ -17,7 +17,7 @@ class Settings
     /** Defaults used until a value is saved. */
     public const DEFAULTS = [
         'name' => 'Kuryer.net',
-        'phone' => '+994 12 400 00 00',
+        'phone' => '(+994 12) 400 00 00', // the brand's format (CLAUDE.md)
         'email' => 'info@kuryer.net',
         'address' => null,
         'tax' => '0',

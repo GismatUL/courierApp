@@ -42,7 +42,7 @@
             <tr wire:key="order-{{ $order->id }}" class="hover:bg-surface/50">
                 <td class="whitespace-nowrap px-4 py-3">
                     <a href="{{ route('admin.website-orders.show', $order) }}" wire:navigate class="font-mono font-semibold text-brand hover:underline">#{{ $order->tracking_id }}</a>
-                    @if ($order->mode === 'scheduled')<p class="text-xs text-muted">Planlı</p>@endif
+                    @if ($order->mode === 'scheduled')<p class="text-xs text-muted">Planlı</p>@elseif ($order->mode === 'exact')<p class="text-xs text-muted">Dəqiq vaxt</p>@endif
                 </td>
                 <td class="whitespace-nowrap px-4 py-3 text-muted">{{ $order->created_at->timezone('Asia/Baku')->format('d.m.Y H:i') }}</td>
                 <td class="px-4 py-3">{{ $order->client->name ?? $order->client->phone }}</td>

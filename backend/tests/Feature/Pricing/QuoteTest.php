@@ -39,7 +39,7 @@ class QuoteTest extends TestCase
             $previous = end($stops)['address'];
             $suffix = 0;
             // find an address whose leg from $previous is $km
-            while ((new PlaceholderDistance)->kilometres([$previous, "B{$suffix}"]) !== (float) $km) {
+            while (PlaceholderDistance::leg($previous, "B{$suffix}") !== (float) $km) {
                 $suffix++;
             }
             $stops[] = ['address' => "B{$suffix}"];
@@ -60,11 +60,9 @@ class QuoteTest extends TestCase
 
     public function test_placeholder_distance_matches_the_frontend_formula(): void
     {
-        $distance = new PlaceholderDistance;
-
-        $this->assertSame(14.0, $distance->kilometres(['Nizami küç. 203', 'Ağ Şəhər']));
-        $this->assertSame(21.0, $distance->kilometres(['Bakı, Şəki', 'Gəncə']));
-        $this->assertSame(0.0, $distance->kilometres(['Nizami küç. 203', '']));
+        $this->assertSame(14.0, PlaceholderDistance::leg('Nizami küç. 203', 'Ağ Şəhər'));
+        $this->assertSame(21.0, PlaceholderDistance::leg('Bakı, Şəki', 'Gəncə'));
+        $this->assertSame(0.0, PlaceholderDistance::leg('Nizami küç. 203', ''));
     }
 
     public function test_calculator_car_trip(): void

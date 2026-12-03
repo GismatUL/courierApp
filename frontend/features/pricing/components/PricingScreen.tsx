@@ -8,7 +8,7 @@ import { Band } from "@/components/ui/Section";
 import { LinkButton } from "@/components/ui/Button";
 import { Chevron } from "@/components/ui/Chevron";
 import { useI18n } from "@/lib/i18n";
-import { usePlaces } from "@/lib/places";
+import { usePlaces } from "@/lib/usePlaces";
 import { azn } from "@/lib/format";
 import { VEHICLES, type Vehicle } from "@/features/pricing/vehicles";
 import { vehicleOptions } from "@/features/pricing/quote";

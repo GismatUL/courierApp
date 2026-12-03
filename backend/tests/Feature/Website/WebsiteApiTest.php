@@ -54,7 +54,7 @@ class WebsiteApiTest extends TestCase
         $response = $this->getJson('/api/v1/cities')->assertOk();
 
         $this->assertSame(City::count() - 1, count($response->json('data')));
-        $response->assertJsonPath('data.0', ['id' => City::where('name', 'Bakı')->value('id'), 'name' => 'Bakı', 'region' => 'Bakı', 'popular' => true]);
+        $response->assertJsonPath('data.0', ['id' => City::where('name', 'Bakı')->value('id'), 'name' => 'Bakı', 'slug' => 'baki', 'region' => 'Bakı', 'popular' => true]);
         $this->assertNotContains('Şuşa', array_column($response->json('data'), 'name'));
     }
 

@@ -1,6 +1,26 @@
 /** API contract types: mirror the backend resources (backend/, /api/v1). */
-export type City = { id: number; name: string; region: string; popular: boolean };
+export type City = { id: number; name: string; slug: string; region: string; popular: boolean };
 export type FaqItem = { id: number; question: string; question_short: string | null; answer: string; answer_short: string | null };
+/** GET /cities/{slug}: a city landing page; empty admin fields already replaced by the region's defaults. */
+export type CityPageInfo = {
+  name: string; slug: string; region: string; neighbours: string[]; delivery_time: string; delivery_note: string; vehicles: string;
+};
+/** GET /site. A link is null when the admin has not set it. */
+export type SiteInfo = {
+  phone: string; phone_href: string | null; email: string | null; business_email: string | null; hours: string | null;
+  company: string | null; tax_id: string | null; address: string;
+  links: Record<"app_store" | "google_play" | "telegram" | "whatsapp" | "instagram" | "facebook" | "tiktok", string | null>;
+};
+/** GET /solutions, /solutions/{slug}: industry landing pages. */
+export type SolutionInfo = {
+  slug: string; icon: string; title: string; short: string; lead: string;
+  points: { title: string; text: string }[]; vehicle: string; extras: string[]; business: boolean;
+};
+/** GET /legal/{slug}: terms, privacy, consent — company details already filled in. */
+export type LegalPageInfo = {
+  slug: string; title: string; lead: string; revised_on: string;
+  sections: { anchor: string; title: string; paragraphs: string[] }[];
+};
 export type AccountType = "individual" | "business";
 export type Notifications = { sms: boolean; email: boolean; promo: boolean };
 /** on_delivery = cash to the courier; pending = card not paid yet; paid; refunded = returned to the wallet. */
@@ -33,8 +53,10 @@ export type Address = {
 /** POST /quote — the server is the only place prices are calculated. Money comes as "14.20" strings. */
 export type QuoteInput = {
   vehicle: "foot" | "moto" | "car" | "truck";
-  mode: "fast" | "scheduled";
-  stops: { address: string }[];
+  /** fast: now · scheduled: 4-hour interval (cheaper) · exact: the courier comes at the given time. */
+  mode: "fast" | "scheduled" | "exact";
+  /** place_id: id of a chosen suggestion (GET /places); without it the server locates the address text. */
+  stops: { address: string; place_id?: string }[];
   weight: number;
   extras?: { door_to_door?: boolean; loaders?: number; thermal_bag?: boolean; sms?: boolean };
   declared_value?: number;
@@ -55,10 +77,13 @@ export type OrderStatus = "searching" | "assigned" | "picked_up" | "delivered" |
 export type OrderStop = {
   position: number; kind: "pickup" | "dropoff"; address: string; time_window: string | null; contact_name: string | null;
   contact_phone: string | null; entrance: string | null; note: string | null; cash_amount: string;
+  /** Drop-off only: leave the parcel at the door. */
+  contactless?: boolean;
 };
 export type Order = {
   tracking_id: string; status: { code: OrderStatus; label: string }; can_cancel: boolean;
   vehicle: QuoteInput["vehicle"]; mode: QuoteInput["mode"]; weight: string; contents: string | null; declared_value: string;
+  fragile?: boolean; oversize?: boolean;
   extras: { door_to_door?: boolean; loaders?: number; thermal_bag?: boolean; sms?: boolean };
   distance_km: number; lines: Quote["lines"]; total: string; currency: "AZN"; payment_method: string;
   payment_status: PaymentStatus; can_pay: boolean;
@@ -78,3 +103,6 @@ export type Tracking = {
 };
 export type OrderStats = { today: number; today_delivered: number; today_open: number; month: number };
 export type Page<T> = { data: T[]; meta: { page: number; per_page: number; total: number; last_page: number } };
+
+/** GET /api/v1/places?q= — a real address; send `id` back as the stop's place_id with `label` as its address. */
+export type AddressSuggestion = { id: string; label: string; title: string; subtitle: string | null; lat: number; lng: number };

@@ -12,6 +12,7 @@ class PricingRules
         'pricing_scheduled_discount_pct' => ['Planlı çatdırılma endirimi, %', '15'],
         'pricing_insurance_included_value' => ['Sığortaya daxil olan dəyər, ₼', '100'],
         'pricing_insurance_rate_pct' => ['Əlavə sığorta, dəyərin %-i', '0.5'],
+        'pricing_road_factor' => ['Yol əmsalı (düz xətt məsafəsi × əmsal)', '1.3'],
     ];
 
     public function __construct(private readonly Settings $settings) {}
@@ -29,6 +30,12 @@ class PricingRules
     public function insuranceRatePercent(): float
     {
         return $this->value('pricing_insurance_rate_pct');
+    }
+
+    /** Roads are longer than the straight line between two points: distance = straight line × this. */
+    public function roadFactor(): float
+    {
+        return $this->value('pricing_road_factor');
     }
 
     /** @return array<string, string> */

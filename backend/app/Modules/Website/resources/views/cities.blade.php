@@ -53,6 +53,16 @@
             <x-admin.field label="Sıra" for="city-position" error="form.position" required>
                 <x-admin.input id="city-position" type="number" min="0" wire:model="form.position" :invalid="$errors->has('form.position')" />
             </x-admin.field>
+            <p class="text-xs text-muted">Şəhər səhifəsi (/cities/…). Boş sahələrdə regionun standart mətni göstərilir.</p>
+            <x-admin.field label="Çatdırılma müddəti" for="city-time" error="form.delivery_time">
+                <x-admin.input id="city-time" wire:model="form.delivery_time" placeholder="məs. 1–2 saat" :invalid="$errors->has('form.delivery_time')" />
+            </x-admin.field>
+            <x-admin.field label="Müddət haqqında qeyd" for="city-note" error="form.delivery_note">
+                <x-admin.textarea id="city-note" rows="2" wire:model="form.delivery_note" :invalid="$errors->has('form.delivery_note')" />
+            </x-admin.field>
+            <x-admin.field label="Nəqliyyat" for="city-vehicles" error="form.vehicles_note">
+                <x-admin.input id="city-vehicles" wire:model="form.vehicles_note" placeholder="məs. Moto, avtomobil və yük maşını" :invalid="$errors->has('form.vehicles_note')" />
+            </x-admin.field>
             <label class="flex items-center gap-2 text-sm">
                 <input type="checkbox" wire:model="form.is_popular" class="size-4 accent-brand"> Populyar (seçimdə ilk göstərilir)
             </label>

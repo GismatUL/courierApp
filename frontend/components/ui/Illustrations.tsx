@@ -1,15 +1,16 @@
 import clsx from "clsx";
+import { DEFAULT_SITE, external, type Links } from "@/lib/site";
 
 /** Figma "Store / App Store" & "Store / Google Play" (2:23170, 2:23176): 224 wide, p 14, radius 12. */
-export function StoreBadges({ className }: { className?: string }) {
+export function StoreBadges({ className, links = DEFAULT_SITE.links }: { className?: string; links?: Pick<Links, "appStore" | "googlePlay"> }) {
   const badges = [
-    { mark: "app-store", top: "Yükləyin", name: "App Store" },
-    { mark: "google-play", top: "İndi əldə edin", name: "Google Play" },
+    { mark: "app-store", top: "Yükləyin", name: "App Store", href: links.appStore },
+    { mark: "google-play", top: "İndi əldə edin", name: "Google Play", href: links.googlePlay },
   ];
   return (
     <div className={clsx("flex flex-wrap gap-4", className)}>
       {badges.map((b) => (
-        <a key={b.mark} href="#" className="flex w-[224px] items-start gap-3 rounded-xl bg-night p-[14px] text-white">
+        <a key={b.mark} href={b.href} {...external(b.href)} className="flex w-[224px] items-start gap-3 rounded-xl bg-night p-[14px] text-white">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={`/figma/phone/${b.mark}.svg`} alt="" width={28} height={32} className="h-8 w-7 shrink-0" />
           <span className="leading-[1.4]">

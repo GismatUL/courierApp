@@ -35,6 +35,6 @@ class PricingController
     {
         $quote = $quotes->quote($request->validated(), $request->user('sanctum')?->account());
 
-        return response()->json(['data' => array_diff_key($quote, array_flip(['promo_code', 'discount']))]);
+        return response()->json(['data' => array_diff_key($quote, array_flip(['promo_code', 'discount', 'points']))]);
     }
 }

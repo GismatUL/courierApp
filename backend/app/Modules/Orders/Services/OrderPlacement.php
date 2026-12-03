@@ -86,6 +86,8 @@ class OrderPlacement
             'status' => OrderStatus::Searching,
             'weight' => $input['weight'],
             'contents' => $input['contents'] ?? null,
+            'fragile' => (bool) ($input['fragile'] ?? false),
+            'oversize' => (bool) ($input['oversize'] ?? false),
             'declared_value' => $input['declared_value'] ?? 0,
             'extras' => $input['extras'] ?? [],
             'distance_km' => $quote['distance_km'],
@@ -104,6 +106,8 @@ class OrderPlacement
         }
 
         foreach (array_values($input['stops']) as $i => $stop) {
+            $point = $quote['points'][$i];
+
             $order->stops()->create([
                 'position' => $i,
                 'kind' => $i === 0 ? 'pickup' : 'dropoff',
@@ -114,6 +118,12 @@ class OrderPlacement
                 'entrance' => $stop['entrance'] ?? null,
                 'note' => $stop['note'] ?? null,
                 'cash_amount' => $stop['cash_amount'] ?? 0,
+                // Leave at the door: only meaningful for drop-offs.
+                'contactless' => $i > 0 && (bool) ($stop['contactless'] ?? false),
+                // the coordinates the price was calculated from (floats formatted by sprintf, so safe in SQL)
+                'location' => $point->located()
+                    ? DB::raw(sprintf('ST_SetSRID(ST_MakePoint(%.6F, %.6F), 4326)::geography', $point->lng, $point->lat))
+                    : null,
             ]);
         }
 
