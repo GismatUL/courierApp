@@ -36,6 +36,7 @@ return [
             ['label' => 'FAQ', 'route' => 'admin.website.faq', 'permission' => 'website_content_read'],
             ['label' => 'Həllər', 'route' => 'admin.website.solutions', 'permission' => 'website_content_read'],
             ['label' => 'Hüquqi səhifələr', 'route' => 'admin.website.legal', 'permission' => 'website_content_read'],
+            ['label' => 'Haqqımızda', 'route' => 'admin.website.about', 'permission' => 'website_content_read'],
             ['label' => 'Əlaqə və linklər', 'route' => 'admin.website.contacts', 'permission' => 'website_content_read'],
         ]],
 
