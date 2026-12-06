@@ -1,7 +1,12 @@
 {{-- Spec §2.1: collapsible groups; the parent layout owns the collapsed (icon-only) state. --}}
 <nav class="flex flex-1 flex-col gap-1 overflow-y-auto px-3 py-4 text-sm" aria-label="Admin menyusu">
     @foreach ($menu as $entry)
-        @isset($entry['items'])
+        @if (isset($entry['heading']))
+            <div @class(['px-3 pb-1', 'pt-4 mt-2 border-t border-line' => ! $loop->first, 'pt-1' => $loop->first])>
+                <p class="truncate text-[11px] font-semibold uppercase tracking-wider text-muted" x-show="!collapsed">{{ $entry['heading'] }}</p>
+                <span class="sr-only" x-show="collapsed">{{ $entry['heading'] }}</span>
+            </div>
+        @elseif (isset($entry['items']))
             <div x-data="{ open: @js($entry['active']) }">
                 <button type="button" @click="open = !open; if (collapsed) collapsed = false"
                         class="flex w-full items-center gap-3 rounded-lg px-3 py-2 font-medium text-ink hover:bg-surface {{ $entry['active'] ? 'text-brand' : '' }}"
@@ -31,6 +36,6 @@
                 <x-admin.icon :name="$entry['icon']" />
                 <span class="truncate" x-show="!collapsed">{{ $entry['label'] }}</span>
             </a>
-        @endisset
+        @endif
     @endforeach
 </nav>
