@@ -56,15 +56,17 @@ class ParcelActionPanel extends Component
     #[Locked]
     public ?string $only = null;
 
+    /** $preset preselects one action in the full dialog (the list's "Status yeniləməsi" menu). */
     #[On('parcel-action')]
-    public function openFor(int $parcelId, ?string $only = null): void
+    public function openFor(int $parcelId, ?string $only = null, ?string $preset = null): void
     {
         abort_if($only !== null && ! isset(self::PANEL_ABILITIES[$only]), 404);
         Gate::authorize($only !== null ? self::PANEL_ABILITIES[$only] : 'parcel_status_update');
         $this->resetPanel();
         $this->only = $only;
         $this->parcelId = $parcelId;
-        $this->action = $only ?? array_key_first(ParcelActions::availableFor(Parcel::findOrFail($parcelId)->status)) ?? '';
+        $available = ParcelActions::availableFor(Parcel::findOrFail($parcelId)->status);
+        $this->action = $only ?? ($preset !== null && isset($available[$preset]) ? $preset : array_key_first($available)) ?? '';
         $this->open = true;
     }
 
@@ -75,12 +77,12 @@ class ParcelActionPanel extends Component
 
     /** @param list<string> $trackingIds */
     #[On('parcel-bulk')]
-    public function openBulk(array $trackingIds = []): void
+    public function openBulk(array $trackingIds = [], ?string $action = null): void
     {
         Gate::authorize('parcel_status_update');
         $this->resetPanel();
         $this->trackingIds = array_values(array_unique($trackingIds));
-        $this->action = 'assign_delivery';
+        $this->action = $action !== null && isset(ParcelActions::all()[$action]) ? $action : 'assign_delivery';
         $this->open = true;
     }
 

@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * The parcel list filters (spec §4.1), shared by the list page, its Excel export and the API, so all
- * three return the same rows. Keys match the list's query string (q, merchant, shops, courier, by…).
+ * three return the same rows. Keys match the list's query string (q, merchant, shops, hub, courier, by…).
  */
 class ParcelFilters
 {
@@ -26,6 +26,7 @@ class ParcelFilters
             ->when($value('dateFrom') !== '', fn ($q) => $q->where('created_date', '>=', $value('dateFrom').' 00:00:00'))
             ->when($value('dateTo') !== '', fn ($q) => $q->where('created_date', '<=', $value('dateTo').' 23:59:59'))
             ->when($value('status') !== '', fn ($q) => $q->where('status', (int) $value('status')))
+            ->when($value('hub') !== '', fn ($q) => $q->where('hub_id', (int) $value('hub')))
             ->when($value('merchant') !== '', fn ($q) => $q->where('merchant_id', (int) $value('merchant')))
             ->when($shops !== [], fn ($q) => $q->whereIn('merchant_shop_id', $shops))
             ->when($value('courier') !== '', fn ($q) => $q->where(fn ($q) => $q->where('delivery_man_id', (int) $value('courier'))->orWhere('pickupman_id', (int) $value('courier'))))

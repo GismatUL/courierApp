@@ -7,7 +7,10 @@ use App\Modules\Couriers\Models\Courier;
 use App\Modules\Merchants\Models\Merchant;
 use App\Modules\Merchants\Models\MerchantShop;
 use App\Modules\Parcels\Enums\ParcelStatus;
+use App\Modules\Network\Models\Hub;
 use App\Modules\Parcels\Models\Parcel;
+use App\Modules\Parcels\Models\ParcelEvent;
+use App\Modules\Parcels\Services\ParcelWorkflow;
 use App\Modules\Parcels\Services\ParcelFilters;
 use App\Modules\Parcels\Services\ParcelService;
 use App\Modules\Parcels\Workflow\ParcelActions;
@@ -47,6 +50,9 @@ class Parcels extends Component
     #[Url(as: 'shops', except: [])]
     public array $shopIds = [];
 
+    #[Url(as: 'hub', except: '')]
+    public string $hubId = '';
+
     #[Url(as: 'courier', except: '')]
     public string $courierId = '';
 
@@ -78,7 +84,7 @@ class Parcels extends Component
 
     public function resetFilters(): void
     {
-        $this->reset('dateFrom', 'dateTo', 'status', 'merchantId', 'shopIds', 'courierId', 'invoice', 'address', 'search', 'createdBy');
+        $this->reset('dateFrom', 'dateTo', 'status', 'merchantId', 'shopIds', 'hubId', 'courierId', 'invoice', 'address', 'search', 'createdBy');
         $this->resetPage();
     }
 
@@ -92,6 +98,23 @@ class Parcels extends Component
     {
         $ids = Parcel::whereIn('id', $this->selected)->pluck('tracking_id')->all();
         $this->dispatch('parcel-bulk', trackingIds: $ids);
+    }
+
+    /** "Kütləni Seçin": opens the bulk dialog with that action preselected and the selected rows added. */
+    public function bulkAction(string $action): void
+    {
+        $this->authorizeAction('status');
+        abort_unless(isset(ParcelActions::BULK_MENU[$action]), 404);
+        $ids = Parcel::whereIn('id', $this->selected)->pluck('tracking_id')->all();
+        $this->dispatch('parcel-bulk', trackingIds: $ids, action: $action);
+    }
+
+    /** "Çatdırılma Ləğv Edildi", "Yığma Təyin Edilmədi"…: reverts the parcel's latest event. */
+    public function undo(int $id, ParcelWorkflow $workflow): void
+    {
+        $this->authorizeAction('status');
+        $workflow->undo(Parcel::findOrFail($id), auth()->id());
+        $this->toast('Son əməliyyat ləğv edildi.');
     }
 
     public function printSelected()
@@ -121,7 +144,7 @@ class Parcels extends Component
     {
         return [
             'dateFrom' => $this->dateFrom, 'dateTo' => $this->dateTo, 'status' => $this->status, 'merchant' => $this->merchantId,
-            'shops' => $this->shopIds, 'courier' => $this->courierId, 'invoice' => $this->invoice, 'address' => $this->address,
+            'shops' => $this->shopIds, 'hub' => $this->hubId, 'courier' => $this->courierId, 'invoice' => $this->invoice, 'address' => $this->address,
             'q' => $this->search, 'by' => $this->createdBy,
         ];
     }
@@ -129,13 +152,19 @@ class Parcels extends Component
     public function render()
     {
         $parcels = ParcelFilters::apply($this->filters())
-            ->with(['merchant:id,business_name,address', 'zone:id,name', 'deliveryMan.user:id,name', 'rejectReason:id,name'])
+            ->with(['merchant:id,business_name,address', 'shop:id,name,address', 'zone:id,name', 'deliveryMan.user:id,name', 'rejectReason:id,name'])
+            ->withExists('proof')
+            // latest event that "Status yeniləməsi" can cancel (undo reverts only the latest one)
+            ->addSelect(['last_action' => ParcelEvent::query()->select('action')->whereColumn('parcel_id', 'parcels.id')
+                ->where('reverted', false)->whereNotIn('action', ['create', 'undo'])->orderByDesc('id')->limit(1)])
             ->orderByDesc('id')
             ->paginate(100);
 
         return view('parcels::parcels', [
             'parcels' => $parcels,
-            'statuses' => ParcelStatus::cases(),
+            'statuses' => ParcelStatus::filterOrder(),
+            'hubs' => Hub::query()->orderBy('name')->get(['id', 'name']),
+            'bulkMenu' => ParcelActions::BULK_MENU,
             'merchants' => Merchant::query()->orderBy('business_name')->get(['id', 'business_name']),
             'shops' => $this->merchantId !== '' ? MerchantShop::where('merchant_id', (int) $this->merchantId)->orderBy('name')->get(['id', 'name']) : collect(),
             'couriers' => Courier::query()->with('user:id,name')->get()->sortBy('user.name'),

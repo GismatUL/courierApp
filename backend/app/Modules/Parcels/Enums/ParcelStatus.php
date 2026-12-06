@@ -26,24 +26,36 @@ enum ParcelStatus: int
     case ReturnedToMerchant = 13;
     case Lost = 50;
 
+    /** Order of the old system's status filter (sistem.kuryer.net), used by the parcel list. */
+    public static function filterOrder(): array
+    {
+        return [
+            self::Pending, self::PickupAssigned, self::PickupRescheduled, self::ReceivedByPickupman, self::ReceivedWarehouse,
+            self::TransferredToHub, self::ReceivedByHub, self::DeliverymanAssigned, self::ReturnToCourier, self::PartialDelivered,
+            self::Delivered, self::ReturnAssignedToMerchant, self::ReturnAssignedRescheduled, self::ReturnReceivedByMerchant,
+            self::OutForDelivery, self::ReturnedToMerchant, self::Lost,
+        ];
+    }
+
+    /** Labels as in the old system (sistem.kuryer.net), which staff are used to. */
     public function label(): string
     {
         return match ($this) {
             self::Pending => 'Gözləmədə',
-            self::PickupAssigned => 'Kuryer (yığma) təyin edildi',
+            self::PickupAssigned => 'Kuryer təyin edildi',
             self::PickupRescheduled => 'Kuryer yenidən təyin edildi',
-            self::ReceivedByPickupman => 'Kuryer tərəfindən qəbul edildi',
-            self::ReceivedWarehouse => 'Anbara qəbul edildi',
-            self::TransferredToHub => 'Mərkəzə transfer edildi',
-            self::ReceivedByHub => 'Mərkəz tərəfindən qəbul edildi',
-            self::DeliverymanAssigned => 'Kuryer (çatdırma) təyin edildi',
+            self::ReceivedByPickupman => 'Toplu sifariş qəbul edildi',
+            self::ReceivedWarehouse => 'Anbara Qəbul Edildi',
+            self::TransferredToHub => 'Mərkəzə Transfer Edildi',
+            self::ReceivedByHub => 'Mərkəz Tərəfindən Qəbul Edildi',
+            self::DeliverymanAssigned => 'Kuryer Təyin Edildi',
             self::OutForDelivery => 'Kuryerdədir',
-            self::PartialDelivered => 'Qismən çatdırıldı',
+            self::PartialDelivered => 'Qismən Çatdırıldı',
             self::Delivered => 'Çatdırıldı',
-            self::ReturnToCourier => 'Kuryerə qaytarıldı',
-            self::ReturnAssignedToMerchant => 'Partnyora qaytarma təyin edildi',
-            self::ReturnAssignedRescheduled => 'Partnyora qaytarma yenidən cədvəl',
-            self::ReturnReceivedByMerchant => 'Partnyor tərəfindən qaytarıldı',
+            self::ReturnToCourier => 'Kuryerə Qaytarıldı',
+            self::ReturnAssignedToMerchant => 'Partnyora Qaytarma Təyin Edildi',
+            self::ReturnAssignedRescheduled => 'Partnyora Qaytarma Yenidən Cədvəl Edildi',
+            self::ReturnReceivedByMerchant => 'Partnyor Tərəfindən Qaytarıldı',
             self::ReturnedToMerchant => 'Partnyora qaytarıldı',
             self::Lost => 'İtirilmiş',
         };

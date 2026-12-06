@@ -63,6 +63,7 @@
                 'Telefon' => $parcel->customer_phone,
                 'Ünvan' => $parcel->customer_address,
                 'Xəritə' => $parcel->map_status === 1 ? 'Müştəri təsdiqləyib' : 'Təsdiqlənməyib',
+                'Müştəri qeydi' => $parcel->customer_note,
             ],
         ] as $title => $rows)
             <section class="rounded-2xl border border-line bg-white p-6">
@@ -81,15 +82,20 @@
     </div>
 
     @if ($parcel->proof)
-        <section class="rounded-2xl border border-line bg-white p-6">
+        <section id="subut" class="scroll-mt-20 rounded-2xl border border-line bg-white p-6">
             <h2 class="mb-3 text-base font-semibold">Çatdırılma sübutu</h2>
             <p class="text-sm">Nağd {{ $parcel->proof->cash_pay }} ₼ · Post Terminal {{ $parcel->proof->pos_pay }} ₼ · Card to Card {{ $parcel->proof->card_pay }} ₼
                 · {{ $parcel->delivered_at?->timezone('Asia/Baku')->format('d.m.Y H:i') }}</p>
-            <p class="mt-1 text-xs text-muted">Foto və imza kuryer mobil tətbiqindən gələcək.</p>
+            <dl class="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+                <dt class="text-muted">Qeyd</dt><dd>{{ $parcel->proof->note ?: '—' }}</dd>
+                <dt class="text-muted">Xəritə Linki</dt>
+                <dd>@if ($parcel->proof->latitude)<a href="https://www.google.com/maps?q={{ $parcel->proof->latitude }},{{ $parcel->proof->longitude }}" target="_blank" rel="noopener noreferrer" class="text-brand hover:underline">Link</a>@else — @endif</dd>
+            </dl>
+            <p class="mt-2 text-xs text-muted">Foto (Delivered Photo) və imza (Signature) kuryer mobil tətbiqindən gələcək.</p>
         </section>
     @endif
 
-    <section class="rounded-2xl border border-line bg-white p-6">
+    <section id="jurnal" class="scroll-mt-20 rounded-2xl border border-line bg-white p-6">
         <h2 class="mb-4 text-base font-semibold">Paket jurnalı</h2>
         <ol class="flex flex-col gap-4 border-l border-line pl-5">
             @foreach ($parcel->events as $event)
