@@ -4,12 +4,15 @@ namespace App\Modules\Pricing\Services;
 
 use App\Modules\Clients\Models\ClientAccount;
 use App\Modules\Pricing\Models\PriceExtra;
+use App\Modules\Pricing\Models\PricingZone;
 use App\Modules\Pricing\Models\PromoCode;
 use App\Modules\Pricing\Models\VehicleTariff;
+use App\Modules\Pricing\Models\ZoneVehicleTariff;
+use App\Modules\Website\Enums\Vehicle;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Price of an on-demand delivery: base + distance + extra drop-offs + weight over the free kg + extras
+ * Price of an on-demand delivery: base + distance (minus the km the base covers in a price zone) + extra drop-offs + weight over the free kg + extras
  * + insurance above the included value, minus the scheduled-delivery discount, minus a promo code.
  * The server is the only place prices are calculated; the website shows what this returns.
  */
@@ -20,6 +23,7 @@ class QuoteService
         private readonly DistanceProvider $distance,
         private readonly PricingRules $rules,
         private readonly PromoCodes $promos,
+        private readonly ZoneResolver $zones,
     ) {}
 
     /**
@@ -31,19 +35,13 @@ class QuoteService
      */
     public function quote(array $input, ?ClientAccount $client = null): array
     {
-        $tariff = VehicleTariff::query()->where('vehicle', $input['vehicle'])->where('status', true)->first();
-
-        if ($tariff === null) {
-            throw ValidationException::withMessages(['vehicle' => __('Bu nəqliyyat növü hazırda mövcud deyil.')]);
-        }
-
+        [$tariff, $zone, $points] = $this->tariffAndPoints($input['vehicle'], $input['stops']);
         $weight = (float) $input['weight'];
 
         if ($weight > (float) $tariff->max_kg) {
             throw ValidationException::withMessages(['weight' => __(':vehicle üçün maksimum çəki :max kq-dır.', ['vehicle' => $tariff->vehicle->label(), 'max' => $this->num((float) $tariff->max_kg, 0)])]);
         }
 
-        $points = $this->points->resolve($input['stops']);
         $km = $this->distance->kilometres($points);
         $dropOffs = count($input['stops']) - 1;
         $extras = $input['extras'] ?? [];
@@ -55,7 +53,16 @@ class QuoteService
         };
 
         $add('base', __('Başlanğıc tarif'), (float) $tariff->base);
-        $add('distance', __('Məsafə · :km km × :rate ₼', ['km' => $this->num($km, 1), 'rate' => $this->num((float) $tariff->per_km)]), $km * (float) $tariff->per_km);
+        $included = (float) ($tariff->included_km ?? 0);
+
+        if ($included > 0) {
+            $billable = max(0, $km - $included);
+            $add('distance', __('Məsafə · :km km × :rate ₼ (ilk :included km başlanğıc tarifə daxildir)', [
+                'km' => $this->num($billable, 1), 'rate' => $this->num((float) $tariff->per_km), 'included' => $this->num($included, 0),
+            ]), $billable * (float) $tariff->per_km);
+        } else {
+            $add('distance', __('Məsafə · :km km × :rate ₼', ['km' => $this->num($km, 1), 'rate' => $this->num((float) $tariff->per_km)]), $km * (float) $tariff->per_km);
+        }
 
         if ($dropOffs > 1) {
             $add('stops', __('Əlavə ünvanlar (:count)', ['count' => $dropOffs - 1]), ($dropOffs - 1) * (float) $tariff->per_stop);
@@ -107,6 +114,8 @@ class QuoteService
 
         return [
             'vehicle' => $tariff->vehicle->value,
+            // price zone that set the tariff; null while no zone is drawn (vehicle tariffs apply)
+            'zone' => $zone ? ['id' => $zone->id, 'name' => $zone->name] : null,
             'distance_km' => $km,
             'lines' => array_map(fn ($l) => [...$l, 'amount' => $this->money($l['amount'])], $lines),
             'total' => $this->money(max(0, round($subtotal, 2))),
@@ -117,6 +126,55 @@ class QuoteService
             'discount' => $promoDiscount,
             'points' => $points,
         ];
+    }
+
+    /**
+     * The tariff that prices the route. While no price zone is drawn, the vehicle tariff (no map lookup needed).
+     * Otherwise every stop must lie in an active zone, and the highest-level zone among the stops sets the tariff.
+     *
+     * @param  list<array{address: string, place_id?: ?string}>  $stops
+     * @return array{0: VehicleTariff|ZoneVehicleTariff, 1: ?PricingZone, 2: list<RoutePoint>}
+     */
+    private function tariffAndPoints(string $vehicle, array $stops): array
+    {
+        if (! $this->zones->enabled()) {
+            $tariff = VehicleTariff::query()->where('vehicle', $vehicle)->where('status', true)->first();
+
+            if ($tariff === null) {
+                throw ValidationException::withMessages(['vehicle' => __('Bu nəqliyyat növü hazırda mövcud deyil.')]);
+            }
+
+            return [$tariff, null, $this->points->resolve($stops)];
+        }
+
+        $points = $this->points->resolve($stops);
+        $zone = null;
+
+        foreach ($points as $i => $point) {
+            if (! $point->located()) {
+                throw ValidationException::withMessages(["stops.{$i}.address" => __('Ünvan xəritədə tapılmadı. Ünvanı siyahıdan və ya xəritədən seçin.')]);
+            }
+
+            $found = $this->zones->at($point->lat, $point->lng);
+
+            if ($found === null) {
+                throw ValidationException::withMessages(["stops.{$i}.address" => __('Bu ünvana hələ çatdırılma xidməti göstərilmir.')]);
+            }
+
+            if ($zone === null || $found->level > $zone->level) {
+                $zone = $found;
+            }
+        }
+
+        $tariff = $zone->tariffs()->where('vehicle', $vehicle)->where('status', true)->first();
+
+        if ($tariff === null) {
+            throw ValidationException::withMessages(['vehicle' => __(':vehicle bu zonada (:zone) mövcud deyil.', [
+                'vehicle' => Vehicle::from($vehicle)->label(), 'zone' => $zone->name,
+            ])]);
+        }
+
+        return [$tariff, $zone, $points];
     }
 
     /** @return array{0: ?PromoCode, 1: ?array{code: string, applied: bool, message: ?string}, 2: float} */
