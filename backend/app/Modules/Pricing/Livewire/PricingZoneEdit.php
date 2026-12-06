@@ -23,6 +23,9 @@ class PricingZoneEdit extends Component
 
     public const FIELDS = ['base', 'included_km', 'per_km', 'per_stop', 'per_wait_min', 'per_kg', 'free_kg', 'max_kg'];
 
+    /** May be left empty: saved as 0. */
+    public const OPTIONAL = ['included_km', 'per_stop', 'per_wait_min', 'per_kg', 'free_kg'];
+
     public PricingZone $zone;
 
     public string $name = '';
@@ -72,6 +75,12 @@ class PricingZoneEdit extends Component
     {
         $this->authorizeAction('update');
         $defaults = VehicleTariff::query()->get()->keyBy(fn ($t) => $t->vehicle->value);
+
+        if ($defaults->isEmpty()) {
+            $this->toast('«Tariflər» səhifəsində ümumi tarif yoxdur — köçürüləcək heç nə tapılmadı.', 'error');
+
+            return;
+        }
 
         foreach (Vehicle::cases() as $vehicle) {
             if ($tariff = $defaults->get($vehicle->value)) {
@@ -125,6 +134,15 @@ class PricingZoneEdit extends Component
     public function save(ZoneArea $areas): void
     {
         $this->authorizeAction('update');
+
+        foreach ($this->rows as $vehicle => $row) {
+            foreach (self::OPTIONAL as $field) {
+                if (trim((string) ($row[$field] ?? '')) === '') {
+                    $this->rows[$vehicle][$field] = '0';
+                }
+            }
+        }
+
         $data = $this->validate();
 
         try {
@@ -192,7 +210,7 @@ class PricingZoneEdit extends Component
 
         foreach (self::FIELDS as $field) {
             $value = $tariff?->{$field};
-            $row[$field] = $value === null ? ($field === 'included_km' ? '0' : '') : (string) $value;
+            $row[$field] = $value === null ? (in_array($field, self::OPTIONAL, true) ? '0' : '') : (string) $value;
         }
 
         return $row;
