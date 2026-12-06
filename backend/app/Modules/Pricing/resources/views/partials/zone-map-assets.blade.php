@@ -20,7 +20,10 @@
             importError: '',
 
             init() {
-                this.map = L.map(this.$refs.map, { zoomControl: true }).setView(BAKU, 11);
+                // Wheel zoom only after the map is clicked, so scrolling the page over the map scrolls the page.
+                this.map = L.map(this.$refs.map, { zoomControl: true, scrollWheelZoom: false }).setView(BAKU, 11);
+                this.map.on('click focus', () => this.map.scrollWheelZoom.enable());
+                this.map.on('mouseout blur', () => this.map.scrollWheelZoom.disable());
                 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                     maxZoom: 19,
                     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',

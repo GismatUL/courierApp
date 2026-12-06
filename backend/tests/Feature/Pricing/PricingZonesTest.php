@@ -236,6 +236,7 @@ class PricingZonesTest extends TestCase
             ->call('save')
             ->assertHasErrors(['rows.car.max_kg' => 'gte'])
             ->set('rows.car.max_kg', '150')
+            ->set('rows.car.per_stop', '') // optional: saved as 0
             ->set('rows.moto.base', 'abc') // switched off: not validated, not saved
             ->call('save')
             ->assertHasNoErrors()
@@ -243,6 +244,7 @@ class PricingZonesTest extends TestCase
 
         $car = ZoneVehicleTariff::where('pricing_zone_id', $zone->id)->where('vehicle', 'car')->firstOrFail();
         $this->assertSame('3.00', $car->included_km);
+        $this->assertSame('0.00', $car->per_stop);
         $this->assertTrue($car->status);
         $this->assertSame(1, $zone->tariffs()->count());
         $this->assertNotNull(PricingZone::query()->withGeoJson()->whereKey($zone->id)->value('geojson'));

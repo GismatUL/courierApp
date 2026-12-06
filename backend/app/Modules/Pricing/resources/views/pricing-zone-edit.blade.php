@@ -54,7 +54,7 @@
         <div wire:ignore
              x-data="kuryerZoneMap({ area: @js($area), others: @js($others), color: @js($color), editable: @js($canEdit) })"
              x-on:zone-area-saved.window="load($event.detail.area)">
-            <div x-ref="map" class="h-[560px] w-full" role="application" aria-label="Zonanın xəritəsi"></div>
+            <div x-ref="map" class="relative z-0 h-[560px] w-full" role="application" aria-label="Zonanın xəritəsi"></div>
             @if ($canEdit)
                 <div class="flex flex-col gap-3 border-t border-line px-4 py-3 text-sm">
                     <div class="flex flex-wrap items-center gap-2">
@@ -77,7 +77,7 @@
         <header class="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface/60 px-4 py-3">
             <div>
                 <h2 class="font-semibold">Nəqliyyat növləri üzrə tariflər</h2>
-                <p class="text-xs text-muted">Qiymət = başlanğıc tarif + (məsafə − daxil olan km) × hər km + əlavə ünvan, gözləmə və çəki. Söndürülmüş nəqliyyat bu zonada təklif olunmur.</p>
+                <p class="text-xs text-muted">Qiymət = başlanğıc tarif + (məsafə − daxil olan km) × hər km + əlavə ünvan, gözləmə və çəki. Söndürülmüş nəqliyyat bu zonada təklif olunmur. Boş buraxılan əlavə xanalar (daxil olan km, əlavə ünvan, gözləmə, əlavə kq, pulsuz kq) 0 sayılır.</p>
             </div>
             @if ($canEdit)
                 <x-admin.button variant="secondary" size="sm" type="button" wire:click="copyDefaults">Ümumi tariflərdən köçür</x-admin.button>
@@ -111,7 +111,7 @@
                             </td>
                             @foreach (\App\Modules\Pricing\Livewire\PricingZoneEdit::FIELDS as $field)
                                 <td class="px-2 py-2">
-                                    <x-admin.input wire:model="{{ $base }}.{{ $field }}" type="number" step="0.01" min="0" inputmode="decimal"
+                                    <x-admin.input wire:model="{{ $base }}.{{ $field }}" class="min-w-24" type="number" step="0.01" min="0" inputmode="decimal"
                                                    x-bind:disabled="! on || {{ $canEdit ? 'false' : 'true' }}"
                                                    aria-label="{{ $vehicle->label() }}: {{ $field }}" :invalid="$errors->has($base.'.'.$field)" />
                                     @error($base.'.'.$field)<p class="mt-1 text-xs text-brand">{{ $message }}</p>@enderror

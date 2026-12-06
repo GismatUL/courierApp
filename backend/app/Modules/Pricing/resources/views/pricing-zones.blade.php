@@ -10,7 +10,7 @@
 
     <section wire:key="overview-{{ md5(json_encode($mapZones)) }}" class="overflow-hidden rounded-2xl border border-line bg-white">
         <div wire:ignore x-data="kuryerZoneMap({ area: '', others: @js($mapZones), editable: false })">
-            <div x-ref="map" class="h-[460px] w-full" role="application" aria-label="Qiymət zonalarının xəritəsi"></div>
+            <div x-ref="map" class="relative z-0 h-[460px] w-full" role="application" aria-label="Qiymət zonalarının xəritəsi"></div>
         </div>
         @if ($zones->whereNull('geojson')->isNotEmpty())
             <p class="border-t border-line px-4 py-2.5 text-sm text-muted">
