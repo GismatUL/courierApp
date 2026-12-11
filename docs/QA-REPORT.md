@@ -24,6 +24,9 @@ Status: ✅ fixed in this PR · 🟡 partly fixed / needs your input · ⏳ not 
 | B9 | P3 | `/design-system` | Internal design-system page is public and indexable. | — | ✅ `noindex` |
 | B10 | P3 | Language switch AZ / RU / EN | Only the header and the hero change language; the rest of every page stays Azerbaijani. | Only `lib/i18n.tsx` has translations. | ⏳ needs RU/EN copy (see I7) |
 | B11 | P3 | Courier earnings calculator (`/courier`) | Hourly rates per city / vehicle are hard-coded in the component. | — | ✅ editable in the admin (Səhifə mətnləri › Kuryer ol) |
+| B12 | P3 | Home › cities, desktop | The last link reads "Digər şəhərlər ↗ ↗" (double arrow). | Typo in the component. | ✅ |
+| B14 | P1 | Frontend dependencies | `npm` warns that **next@14.2.15 has a published security vulnerability** (Next.js security update of 11 Dec 2025). | Outdated framework version. | ⏳ upgrade to the patched 14.2.x release (`npm i next@14` and redeploy); the lock file could not be regenerated in this environment |
+| B13 | P3 | `/pricing` | When `GET /tariffs` returns no vehicles (production before this PR), the bundled cards are replaced by an empty list once the request finishes. | No guard on an empty list. | ✅ keeps the bundled cards until the admin has tariffs |
 
 ## 2. Unfinished or placeholder content visible on the live site
 
@@ -66,7 +69,7 @@ Application screens (order form, dashboard, tracking, login) keep their interfac
 
 ## 5. Not covered / could not be tested here
 
-- **Backend tests could not be run in this environment** (the lock file needs PHP ≥ 8.4 and PostGIS; the sandbox has PHP 8.3 and no PostGIS). This PR adds a GitHub Actions workflow (`tests.yml`) that runs the PHPUnit suite on PHP 8.5 with PostGIS and builds the frontend on every pull request — check its result on the PR.
+- The sandbox has PHP 8.3 and no PostGIS, so the suites ran on GitHub instead: this PR adds `tests.yml`, which runs PHPUnit on PHP 8.5 + PostGIS and a type-checked `next build` on every pull request. On this branch: **297 tests passed (1 944 assertions)**, type check and build passed.
 - Ordering as a signed-in customer, card checkout, team invitations and API keys were not exercised on production (they create real records and send SMS).
 - Mobile layouts were checked in code, not on devices.
 
