@@ -4,6 +4,7 @@
 | Admin sidebar (spec §1 "Menyu strukturu"). Each item names a route; items whose route
 | does not exist yet render as disabled, so a module appears in the menu once its routes land.
 | Items whose `permission` key (spec §9.1) the user lacks are hidden, and so are groups left empty.
+| A ['heading' => …] entry starts a section (new website / courier CRM); it is hidden when nothing below it is visible.
 */
 
 return [
@@ -11,8 +12,35 @@ return [
         // Open to every signed-in user (it is where login lands); its cards will check their own keys.
         ['label' => 'İdarə Paneli', 'icon' => 'layout-dashboard', 'route' => 'admin.dashboard'],
 
-        // On-demand orders from the website (not in the spec's menu).
+        // ── New website (kuryer.net): on-demand orders, website clients, prices and content ──
+        ['heading' => 'Kuryer.net sayt'],
+
         ['label' => 'Sayt sifarişləri', 'icon' => 'list-todo', 'route' => 'admin.website-orders.index', 'permission' => 'website_order_read'],
+
+        ['label' => 'Müştərilər və müraciətlər', 'icon' => 'user', 'items' => [
+            ['label' => 'Müştəri hesabları', 'route' => 'admin.client-accounts.index', 'permission' => 'client_account_read'],
+            ['label' => 'Biznes müraciətləri', 'route' => 'admin.business-leads.index', 'permission' => 'business_lead_read'],
+            ['label' => 'Kuryer müraciətləri', 'route' => 'admin.courier-applications.index', 'permission' => 'courier_application_read'],
+        ]],
+
+        ['label' => 'Qiymətlər', 'icon' => 'map-pin', 'items' => [
+            ['label' => 'Qiymət zonaları', 'route' => 'admin.pricing-zones.index', 'permission' => 'pricing_read'],
+            ['label' => 'Ümumi tariflər', 'route' => 'admin.tariffs.index', 'permission' => 'pricing_read'],
+            ['label' => 'Promokodlar', 'route' => 'admin.promo-codes.index', 'permission' => 'promo_code_read'],
+        ]],
+
+        ['label' => 'Hesab-fakturalar', 'icon' => 'printer', 'route' => 'admin.website-invoices.index', 'permission' => 'website_invoice_read'],
+
+        ['label' => 'Sayt məzmunu', 'icon' => 'globe', 'items' => [
+            ['label' => 'Şəhərlər', 'route' => 'admin.website.cities', 'permission' => 'website_content_read'],
+            ['label' => 'FAQ', 'route' => 'admin.website.faq', 'permission' => 'website_content_read'],
+            ['label' => 'Həllər', 'route' => 'admin.website.solutions', 'permission' => 'website_content_read'],
+            ['label' => 'Hüquqi səhifələr', 'route' => 'admin.website.legal', 'permission' => 'website_content_read'],
+            ['label' => 'Əlaqə və linklər', 'route' => 'admin.website.contacts', 'permission' => 'website_content_read'],
+        ]],
+
+        // ── Courier CRM (spec menu): parcels, couriers, merchants, finance, staff, settings ──
+        ['heading' => 'Kuryer CRM'],
 
         ['label' => 'Paketlər', 'icon' => 'package', 'items' => [
             ['label' => 'Paketlər', 'route' => 'admin.parcels.index', 'permission' => 'parcel_read'],
@@ -35,21 +63,6 @@ return [
         ['label' => 'Partnyor İdarəetməsi', 'icon' => 'briefcase', 'items' => [
             ['label' => 'Partnyorlar', 'route' => 'admin.merchants.index', 'permission' => 'merchant_read'],
             ['label' => 'Partnyor növləri', 'route' => 'admin.merchant-types.index', 'permission' => 'merchant_read'],
-        ]],
-
-        ['label' => 'Sayt', 'icon' => 'globe', 'items' => [
-            ['label' => 'Müştəri hesabları', 'route' => 'admin.client-accounts.index', 'permission' => 'client_account_read'],
-            ['label' => 'Biznes müraciətləri', 'route' => 'admin.business-leads.index', 'permission' => 'business_lead_read'],
-            ['label' => 'Kuryer müraciətləri', 'route' => 'admin.courier-applications.index', 'permission' => 'courier_application_read'],
-            ['label' => 'Tariflər', 'route' => 'admin.tariffs.index', 'permission' => 'pricing_read'],
-            ['label' => 'Qiymət zonaları', 'route' => 'admin.pricing-zones.index', 'permission' => 'pricing_read'],
-            ['label' => 'Promokodlar', 'route' => 'admin.promo-codes.index', 'permission' => 'promo_code_read'],
-            ['label' => 'Hesab-fakturalar', 'route' => 'admin.website-invoices.index', 'permission' => 'website_invoice_read'],
-            ['label' => 'Şəhərlər', 'route' => 'admin.website.cities', 'permission' => 'website_content_read'],
-            ['label' => 'FAQ', 'route' => 'admin.website.faq', 'permission' => 'website_content_read'],
-            ['label' => 'Həllər', 'route' => 'admin.website.solutions', 'permission' => 'website_content_read'],
-            ['label' => 'Hüquqi səhifələr', 'route' => 'admin.website.legal', 'permission' => 'website_content_read'],
-            ['label' => 'Əlaqə və linklər', 'route' => 'admin.website.contacts', 'permission' => 'website_content_read'],
         ]],
 
         ['label' => 'İdarəetmə', 'icon' => 'settings-2', 'items' => [
