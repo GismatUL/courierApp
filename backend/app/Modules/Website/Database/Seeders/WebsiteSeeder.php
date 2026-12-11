@@ -4,11 +4,12 @@ namespace App\Modules\Website\Database\Seeders;
 
 use App\Modules\Website\Models\City;
 use App\Modules\Website\Models\Faq;
+use App\Modules\Website\Services\SiteTexts;
 use Illuminate\Database\Seeder;
 
 /**
  * Starting content of the website, taken from its copy: Azerbaijan's places by the 14 economic regions,
- * the homepage FAQ, and (content/*.json) the industry solutions and legal pages. Idempotent: existing rows are left as edited.
+ * the homepage FAQ, (content/*.json) the industry solutions and legal pages, and the marketing page texts. Idempotent: existing rows are left as edited.
  */
 class WebsiteSeeder extends Seeder
 {
@@ -60,6 +61,7 @@ class WebsiteSeeder extends Seeder
 
         $this->seedFaq();
         (new SiteContentSeeder)->run();
+        app(SiteTexts::class)->seedDefaults();
     }
 
     private function seedFaq(): void

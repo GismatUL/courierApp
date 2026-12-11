@@ -32,6 +32,7 @@ return [
         ['label' => 'Hesab-fakturalar', 'icon' => 'printer', 'route' => 'admin.website-invoices.index', 'permission' => 'website_invoice_read'],
 
         ['label' => 'Sayt məzmunu', 'icon' => 'globe', 'items' => [
+            ['label' => 'Səhifə mətnləri', 'route' => 'admin.website.texts', 'permission' => 'website_content_read'],
             ['label' => 'Şəhərlər', 'route' => 'admin.website.cities', 'permission' => 'website_content_read'],
             ['label' => 'FAQ', 'route' => 'admin.website.faq', 'permission' => 'website_content_read'],
             ['label' => 'Həllər', 'route' => 'admin.website.solutions', 'permission' => 'website_content_read'],
