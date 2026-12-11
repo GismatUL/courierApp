@@ -21,6 +21,12 @@ export type LegalPageInfo = {
   slug: string; title: string; lead: string; revised_on: string;
   sections: { anchor: string; title: string; paragraphs: string[] }[];
 };
+/** GET /about — "Haqqımızda" page edited in the admin (Sayt › Haqqımızda). */
+export type AboutBlock = {
+  id: number; type: "text" | "image" | "video"; title: string | null; paragraphs: string[];
+  image_url: string | null; youtube_id: string | null; layout: "full" | "left" | "right";
+};
+export type AboutInfo = { title: string; lead: string; blocks: AboutBlock[] };
 export type AccountType = "individual" | "business";
 export type Notifications = { sms: boolean; email: boolean; promo: boolean };
 /** on_delivery = cash to the courier; pending = card not paid yet; paid; refunded = returned to the wallet. */

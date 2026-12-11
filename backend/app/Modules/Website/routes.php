@@ -12,5 +12,6 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::livewire('/website/faq', Livewire\Faqs::class)->name('website.faq')->can('website_content_read');
     Route::livewire('/website/solutions', Livewire\Solutions::class)->name('website.solutions')->can('website_content_read');
     Route::livewire('/website/legal', Livewire\LegalPages::class)->name('website.legal')->can('website_content_read');
+    Route::livewire('/website/about', Livewire\AboutPageEditor::class)->name('website.about')->can('website_content_read');
     Route::livewire('/website/contacts', Livewire\SiteContactsPage::class)->name('website.contacts')->can('website_content_read');
 });

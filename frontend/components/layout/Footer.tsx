@@ -6,12 +6,12 @@ import { DEFAULT_SITE, external, type Links, type Site } from "@/lib/site";
 
 const columns = (links: Links): { title: string; links: [string, string][] }[] => [
   { title: "Xidmətlər", links: [["Biznes üçün", "/business"], ["Hüquqi şəxslər", "/for-legals"], ["Tariflər", "/pricing"], ["İnteqrasiyalar", "/integrations"], ["API", "/developers"], ["Kuryer ol", "/courier"]] },
-  { title: "Şirkət", links: [["Həllər", "/solutions"], ["Şəhərlər", "/cities"], ["Sifarişi izlə", "/tracking"], ["Əlaqə", "/contacts"], ["FAQ", "/#faq"]] },
+  { title: "Şirkət", links: [["Haqqımızda", "/about"], ["Həllər", "/solutions"], ["Şəhərlər", "/cities"], ["Sifarişi izlə", "/tracking"], ["Əlaqə", "/contacts"], ["FAQ", "/#faq"]] },
   { title: "Faydalı", links: [["İstifadə şərtləri", "/terms"], ["Məxfilik siyasəti", "/privacy"], ["Şəxsi məlumatlar", "/consent"], ["App Store ↗", links.appStore], ["Google Play ↗", links.googlePlay]] },
 ];
 const MOBILE_COLS: [string, string][][] = [
   [["Biznes üçün", "/business"], ["Hüquqi şəxslər", "/for-legals"], ["API", "/developers"], ["Tariflər", "/pricing"], ["Kuryer ol", "/courier"], ["FAQ", "/#faq"]],
-  [["Həllər", "/solutions"], ["Şəhərlər", "/cities"], ["Sifarişi izlə", "/tracking"], ["Əlaqə", "/contacts"], ["Şərtlər", "/terms"], ["Məxfilik", "/privacy"]],
+  [["Haqqımızda", "/about"], ["Həllər", "/solutions"], ["Şəhərlər", "/cities"], ["Sifarişi izlə", "/tracking"], ["Əlaqə", "/contacts"], ["Şərtlər", "/terms"], ["Məxfilik", "/privacy"]],
 ];
 
 /** Internal routes go through next/link, outside URLs open in a new tab. */

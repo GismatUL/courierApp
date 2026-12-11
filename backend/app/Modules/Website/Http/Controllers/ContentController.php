@@ -10,12 +10,13 @@ use App\Modules\Website\Models\City;
 use App\Modules\Website\Models\Faq;
 use App\Modules\Website\Models\LegalPage;
 use App\Modules\Website\Models\Solution;
+use App\Modules\Website\Services\AboutPage;
 use App\Modules\Website\Services\CityPages;
 use App\Modules\Website\Services\SiteContacts;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
-/** Read-only website content: GET /api/v1/cities, /faq, /site, /solutions, /legal/{slug}. */
+/** Read-only website content: GET /api/v1/cities, /faq, /site, /solutions, /legal/{slug}, /about. */
 class ContentController
 {
     public function cities(): AnonymousResourceCollection
@@ -54,5 +55,10 @@ class ContentController
     public function legalPage(string $slug): LegalPageResource
     {
         return new LegalPageResource(LegalPage::where('slug', $slug)->firstOrFail());
+    }
+
+    public function about(AboutPage $page): JsonResponse
+    {
+        return response()->json(['data' => $page->toArray()]);
     }
 }
