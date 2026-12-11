@@ -59,15 +59,15 @@ export function PriceCalculator() {
       </div>
       <div className="flex flex-col gap-4 lg:gap-3">
         <BoxField label={t.from} className={heroField}>
-          <AddressInput className={fieldInput} value={from.address} onChange={(address, placeId) => setFrom({ address, placeId })} placeholder="Götürülmə ünvanı" required />
+          <AddressInput className={fieldInput} value={from.address} onChange={(address, placeId) => { setFrom({ address, placeId }); setPrice(null); }} placeholder="Götürülmə ünvanı" required />
         </BoxField>
         <BoxField label={t.to} className={heroField}>
-          <AddressInput className={fieldInput} value={to.address} onChange={(address, placeId) => setTo({ address, placeId })} placeholder="Çatdırılma ünvanı" required />
+          <AddressInput className={fieldInput} value={to.address} onChange={(address, placeId) => { setTo({ address, placeId }); setPrice(null); }} placeholder="Çatdırılma ünvanı" required />
         </BoxField>
         {/* Vehicle tabs (icon + name + capacity) instead of a dropdown; native radios keep arrow-key navigation. */}
         <fieldset className="rounded-xl border border-line bg-card p-4 leading-[1.4]">
-          <legend className="float-left mb-3 w-full text-xs font-semibold uppercase text-muted">{t.vehicle}</legend>
-          <div className="clear-both grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <legend className="float-left mb-3 w-full text-sm font-semibold uppercase text-muted">{t.vehicle}</legend>
+          <div className="clear-both grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             {vehicles.map(({ vehicle: v, capacity }) => {
               const Icon = vehicleIcon[v];
               const on = vehicle === v;
@@ -75,14 +75,14 @@ export function PriceCalculator() {
                 <label
                   key={v}
                   className={clsx(
-                    "flex cursor-pointer flex-col items-center gap-1 rounded-[10px] border px-1.5 py-2.5 text-center transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-500/40",
+                    "flex min-h-[104px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 px-2 py-3.5 text-center transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-500/40",
                     on ? "border-brand-500 bg-brand-surface" : "border-line hover:border-[#C9C1C1]",
                   )}
                 >
-                  <input type="radio" name="vehicle" value={v} checked={on} onChange={() => setVehicle(v)} className="sr-only" />
-                  <Icon aria-hidden className={clsx("size-6", on ? "text-link" : "text-muted")} strokeWidth={1.75} />
-                  <span className={clsx("whitespace-nowrap text-xs font-semibold lg:text-[13px]", on ? "text-link" : "text-ink")}>{VEHICLES[v].label}</span>
-                  <span className="whitespace-nowrap text-[11px] text-muted">{capacity}</span>
+                  <input type="radio" name="vehicle" value={v} checked={on} onChange={() => { setVehicle(v); setPrice(null); }} className="sr-only" />
+                  <Icon aria-hidden className={clsx("size-8", on ? "text-link" : "text-muted")} strokeWidth={1.75} />
+                  <span className={clsx("whitespace-nowrap text-sm font-bold lg:text-[15px]", on ? "text-link" : "text-ink")}>{VEHICLES[v].label}</span>
+                  <span className="whitespace-nowrap text-xs text-muted">{capacity}</span>
                 </label>
               );
             })}
@@ -93,18 +93,30 @@ export function PriceCalculator() {
         </button>
       </div>
       <div className="flex flex-col gap-4 lg:gap-3">
-        <p className="text-sm font-semibold leading-[1.4] text-ink lg:text-[13px] lg:font-normal lg:leading-[1.35] lg:text-muted">
-          {error ? (
-            <span role="alert" className="font-semibold text-brand-500">{error}</span>
-          ) : price === null ? (
-            <><span className="lg:hidden">Qiymət</span><span className="hidden lg:inline">Yekun qiymət</span> marşruta görə hesablanır</>
-          ) : (
-            <>
-              Təxmini qiymət: <b className="text-ink">{azn(price)}</b> ·{" "}
-              <Link href="/order" className="font-semibold text-link">Sifariş et →</Link>
-            </>
+        {/* Result in its own bordered box so the price reads at a glance. */}
+        <div
+          aria-live="polite"
+          className={clsx(
+            "rounded-2xl border-2 px-5 py-4",
+            error ? "border-brand-500/40 bg-brand-surface" : price === null ? "border-dashed border-line" : "border-brand-500 bg-brand-surface",
           )}
-        </p>
+        >
+          {error ? (
+            <p role="alert" className="text-[15px] font-semibold leading-[1.4] text-brand-500">{error}</p>
+          ) : price === null ? (
+            <p className="text-[15px] font-semibold leading-[1.4] text-muted">
+              <span className="lg:hidden">Qiymət</span><span className="hidden lg:inline">Yekun qiymət</span> marşruta görə hesablanır
+            </p>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted">Təxmini qiymət</p>
+                <p className="text-[32px] font-bold leading-tight text-ink lg:text-[40px]">{azn(price)}</p>
+              </div>
+              <Link href="/order" className={btn("accent", "md")}>Sifariş et →</Link>
+            </div>
+          )}
+        </div>
         <Link href="/business" className="hidden text-sm font-semibold leading-[1.4] text-link lg:block">{t.forBusiness}&nbsp;&nbsp;↗</Link>
       </div>
       <p className="rounded-[20px] bg-amber-surface p-[14px] text-sm font-semibold leading-[1.4] text-muted lg:hidden">{intro}</p>
