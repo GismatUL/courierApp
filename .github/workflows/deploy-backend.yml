@@ -111,7 +111,21 @@ jobs:
 
           dc build app
           dc up -d --force-recreate --remove-orphans
-          artisan migrate --force
+          rollback() {
+            if [ -n "$PREV" ] && [ -d "$PREV" ]; then
+              ln -sfn "$PREV" "$BASE/current"
+              dc up -d --force-recreate --remove-orphans
+              artisan optimize || true
+            fi
+          }
+
+          # A failed migration is rolled back by PostgreSQL; put the previous code back too, so the
+          # new code never runs on the old schema.
+          if ! artisan migrate --force; then
+            echo "Migration failed - rolling back code"
+            rollback
+            exit 1
+          fi
           artisan optimize
 
           # Health check: anything below 500 from the app within 60 seconds
@@ -125,11 +139,7 @@ jobs:
           if [ "$ok" != 1 ]; then
             echo "Health check failed (last HTTP code: ${code:-none}) - rolling back code"
             dc logs --tail=80 app web || true
-            if [ -n "$PREV" ] && [ -d "$PREV" ]; then
-              ln -sfn "$PREV" "$BASE/current"
-              dc up -d --force-recreate --remove-orphans
-              artisan optimize || true
-            fi
+            rollback
             exit 1
           fi
 
