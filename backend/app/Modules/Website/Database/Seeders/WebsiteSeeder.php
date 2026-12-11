@@ -6,6 +6,7 @@ use App\Modules\Website\Models\City;
 use App\Modules\Website\Models\Faq;
 use App\Modules\Website\Services\SiteTexts;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Starting content of the website, taken from its copy: Azerbaijan's places by the 14 economic regions,
@@ -61,7 +62,10 @@ class WebsiteSeeder extends Seeder
 
         $this->seedFaq();
         (new SiteContentSeeder)->run();
-        app(SiteTexts::class)->seedDefaults();
+        // Also run from migrations; the texts table may not exist yet at that point.
+        if (Schema::hasTable('site_texts')) {
+            app(SiteTexts::class)->seedDefaults();
+        }
     }
 
     private function seedFaq(): void
