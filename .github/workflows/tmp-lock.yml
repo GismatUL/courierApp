@@ -1,0 +1,23 @@
+name: tmp-lock
+on:
+  push:
+    branches: [fix/next-security]
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --save-exact next@14 --no-audit --no-fund
+      - run: npm ls next && npm audit --omit=dev || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lock
+          path: |
+            frontend/package.json
+            frontend/package-lock.json
