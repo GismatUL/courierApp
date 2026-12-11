@@ -32,19 +32,29 @@ export async function loadRegions(): Promise<Region[]> {
   return regions;
 }
 
+/** Cities marked popular in the admin, for the homepage links; null while the API is down or has none. */
+export async function loadPopularCities(): Promise<{ name: string; slug: string }[] | null> {
+  const cities = await activeCities();
+  const popular = cities?.filter((c) => c.popular && c.slug) ?? [];
+  return popular.length ? popular.map((c) => ({ name: c.name, slug: c.slug })) : null;
+}
+
 export async function loadCitySlugs(): Promise<string[]> {
   const cities = await activeCities();
   // An API without slugs (older than the city pages) counts as unavailable.
   return cities?.every((c) => c.slug) ? cities.map((c) => c.slug) : ALL_CITY_SLUGS;
 }
 
-/** null = no such (active) city → 404. */
+/**
+ * null = no such (active) city → 404. While the API has no cities at all, the site lists the bundled ones, so their
+ * pages use the bundled facts too instead of linking to 404s.
+ */
 export async function loadCityPage(slug: string): Promise<CityInfo | null> {
   try {
     const c = await apiGet<CityPageInfo>(`/cities/${encodeURIComponent(slug)}`);
     return { name: c.name, slug: c.slug, region: c.region, neighbours: c.neighbours, speed: c.delivery_time, speedNote: c.delivery_note, vehicles: c.vehicles };
   } catch (e) {
-    if (e instanceof ApiError && e.status === 404) return null;
+    if (e instanceof ApiError && e.status === 404) return (await activeCities()) ? null : cityInfo(slug);
     return cityInfo(slug);
   }
 }

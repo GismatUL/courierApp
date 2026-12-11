@@ -1,4 +1,5 @@
 import Image from "next/image";
+import type { Metadata } from "next";
 import clsx from "clsx";
 import type { ReactNode } from "react";
 import { BakuMap } from "@/components/ui/BakuMap";
@@ -9,6 +10,8 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { btn } from "@/components/ui/Button";
 
 /* Figma frame "15 · Dizayn sistemi" (2:20303): live reference of the tokens and components used in code. */
+
+export const metadata: Metadata = { title: "Dizayn sistemi — Kuryer.net", robots: { index: false, follow: false } };
 
 const COLORS = [
   ["ink", "#242325"], ["muted", "#686468"], ["blue", "#C72127"], ["amber", "#C72127"],

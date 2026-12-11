@@ -5,7 +5,9 @@ import { BusinessLeadSection } from "@/features/business/components/BusinessLead
 import { Card } from "@/components/ui/Card";
 import { PageHero } from "@/components/ui/PageHero";
 import { LinkButton } from "@/components/ui/Button";
+import { Lines } from "@/components/ui/Lines";
 import { loadSite } from "@/lib/site";
+import { copy, loadTexts } from "@/lib/texts";
 
 export const revalidate = 300;
 
@@ -30,18 +32,22 @@ const PAYMENT = [
 ];
 
 export default async function ForLegalsPage() {
-  const { support: SUPPORT } = await loadSite();
+  const [{ support: SUPPORT }, texts] = await Promise.all([loadSite(), loadTexts()]);
+  const t = copy(texts);
+  const steps = t.rows("legals_steps", STEPS, 2);
+  const docs = t.rows("legals_docs", DOCS, 2);
+  const payment = t.rows("legals_payment", PAYMENT, 2);
   return (
     <>
       <PageHero
         crumbs={[["Ana səhifə", "/"], ["Biznes üçün", "/business"], ["Hüquqi şəxslər"]]}
-        eyebrow="MÜQAVİLƏ · HESAB-FAKTURA · BANK KÖÇÜRMƏSİ"
-        title={<>Hüquqi şəxslər üçün<br />şəffaf sənədləşmə.</>}
-        lead="Şirkətiniz adına çatdırılma sifariş edin, bank köçürməsi ilə ödəyin, ay sonunda bütün sənədləri bir yerdə alın."
+        eyebrow={t.s("legals_hero_eyebrow", "MÜQAVİLƏ · HESAB-FAKTURA · BANK KÖÇÜRMƏSİ")}
+        title={<Lines text={t.s("legals_hero_title", "Hüquqi şəxslər üçün\nşəffaf sənədləşmə.")} />}
+        lead={t.s("legals_hero_text", "Şirkətiniz adına çatdırılma sifariş edin, bank köçürməsi ilə ödəyin, ay sonunda bütün sənədləri bir yerdə alın.")}
         aside={
           <Card tone="brand" className="gap-4">
-            <p className="text-[19px] font-bold text-ink">Yeni şirkətlər üçün</p>
-            <p className="text-[15px] text-muted">Qeydiyyatdan sonra ilk sifarişə promokodla endirim. Promokodu menecerinizdən alın.</p>
+            <p className="text-[19px] font-bold text-ink">{t.s("legals_new_title", "Yeni şirkətlər üçün")}</p>
+            <p className="text-[15px] text-muted">{t.s("legals_new_text", "Qeydiyyatdan sonra ilk sifarişə promokodla endirim. Promokodu menecerinizdən alın.")}</p>
             <LinkButton href="/register" variant="accent" size="lg" className="w-full">Biznes hesabı yarat&nbsp;&nbsp;↗</LinkButton>
             <LinkButton href="#lead" variant="soft" size="lg" className="w-full">Menecerlə əlaqə&nbsp;&nbsp;↗</LinkButton>
           </Card>
@@ -49,9 +55,9 @@ export default async function ForLegalsPage() {
       />
 
       <Band className="lg:py-16">
-        <H2>Necə başlamaq olar?</H2>
+        <H2>{t.s("legals_steps_title", "Necə başlamaq olar?")}</H2>
         <ol className="grid gap-6 lg:grid-cols-4 lg:gap-5">
-          {STEPS.map(([t, d], i) => (
+          {steps.map(([t, d], i) => (
             <li key={t}>
               <Card className="h-full">
                 <p className="text-[30px] font-bold text-link">{String(i + 1).padStart(2, "0")}</p>
@@ -66,14 +72,14 @@ export default async function ForLegalsPage() {
       <Band tone="subtle" className="lg:py-16">
         <div className="grid gap-6 lg:grid-cols-2 lg:gap-5">
           <Card tone="white">
-            <h2 className="text-[26px] font-bold text-ink">Hesabat sənədləri</h2>
-            {DOCS.map(([t, d]) => (
+            <h2 className="text-[26px] font-bold text-ink">{t.s("legals_docs_title", "Hesabat sənədləri")}</h2>
+            {docs.map(([t, d]) => (
               <p key={t} className="text-[15px] text-ink"><b>✓ {t}.</b> <span className="text-muted">{d}</span></p>
             ))}
           </Card>
           <Card tone="white">
-            <h2 className="text-[26px] font-bold text-ink">Ödəniş üsulları</h2>
-            {PAYMENT.map(([t, d]) => (
+            <h2 className="text-[26px] font-bold text-ink">{t.s("legals_payment_title", "Ödəniş üsulları")}</h2>
+            {payment.map(([t, d]) => (
               <p key={t} className="text-[15px] text-ink"><b>✓ {t}.</b> <span className="text-muted">{d}</span></p>
             ))}
             <p className="text-[13px] text-muted">

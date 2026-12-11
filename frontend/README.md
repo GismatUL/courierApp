@@ -60,12 +60,14 @@ Dark mode (Figma frame 14 colors): the ☾/☀ toggle in the header switches it 
 
 - Order options (as on dostavista.ru): three timing modes — `fast`, `exact` (the pickup's time window is required) and `scheduled` (4-hour interval, discounted); quick picks for contents and weight; `fragile` / `oversize` flags on the order and `contactless` per drop-off (refused where cash is collected). Copy lives in `features/orders/orderOptions.ts`.
 - Site content (re-read every 5 min; the bundled copy is shown only while the API can't be reached):
+  - page texts ← `GET /texts` (`loadTexts()` / `copy()` in `lib/texts.ts`): every text of the home, business, courier, pricing, contacts, for-legals and integrations pages and the shared lead / integrations blocks, edited in the admin under **Sayt məzmunu › Səhifə mətnləri**. Call sites pass the original copy as fallback (`t.s(key, fallback)`, `t.rows(key, fallback)` for list fields); a text saved empty in the admin is hidden. `components/ui/Lines.tsx` renders a text's line breaks. To add a text: add its key to `backend/app/Modules/Website/Content/site-texts.php` and read it with the same key here;
+  - homepage categories ← `GET /solutions`; homepage city links ← the cities marked popular in `GET /cities`;
   - company details and store / messenger / social links ← `GET /site` (`loadSite()` in `lib/site.ts`, loaded by the `(site)` layout and the pages that show them); a link left empty points to `/contacts`;
   - industry pages ← `GET /solutions` (`features/solutions/api.ts`, fallback `solutions.ts`);
   - city pages ← `GET /cities`, `GET /cities/{slug}` (`features/cities/api.ts`, fallback `cities.ts` + `lib/places.ts`); a city or solution added in the admin is rendered on its first visit;
   - terms / privacy / consent ← `GET /legal/{slug}` (`features/legal/api.ts`, fallback `features/legal/fallback.ts`).
 
-Leads, applications, cities (with their page texts), FAQ, solutions, legal pages, company contacts and links, website accounts, tariffs and promo codes are managed in the admin under **Sayt**. In development SMS codes are written to `backend/storage/logs/laravel.log`.
+Leads, applications, page texts, cities (with their page texts), FAQ, solutions, legal pages, company contacts and links, website accounts, tariffs and promo codes are managed in the admin under **Sayt**. In development SMS codes are written to `backend/storage/logs/laravel.log`.
 
 ## Where to plug in the backend
 - Distance: the API's placeholder `DistanceProvider` (backend `Pricing` module) still estimates km from the address strings; bind a Google/Yandex/OSRM implementation there.

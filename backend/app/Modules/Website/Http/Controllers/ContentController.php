@@ -12,10 +12,11 @@ use App\Modules\Website\Models\LegalPage;
 use App\Modules\Website\Models\Solution;
 use App\Modules\Website\Services\CityPages;
 use App\Modules\Website\Services\SiteContacts;
+use App\Modules\Website\Services\SiteTexts;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
-/** Read-only website content: GET /api/v1/cities, /faq, /site, /solutions, /legal/{slug}. */
+/** Read-only website content: GET /api/v1/cities, /faq, /site, /texts, /solutions, /legal/{slug}. */
 class ContentController
 {
     public function cities(): AnonymousResourceCollection
@@ -39,6 +40,12 @@ class ContentController
     public function site(SiteContacts $contacts): JsonResponse
     {
         return response()->json(['data' => $contacts->toArray()]);
+    }
+
+    /** Texts of the marketing pages by key; list fields come as rows of cells. */
+    public function texts(SiteTexts $texts): JsonResponse
+    {
+        return response()->json(['data' => $texts->toArray()]);
     }
 
     public function solutions(): AnonymousResourceCollection
