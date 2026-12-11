@@ -1,0 +1,94 @@
+name: Tests
+
+# Runs on every pull request (and on demand): the backend's PHPUnit suite against PostgreSQL + PostGIS,
+# and a type-checked production build of the frontend. Nothing is deployed from here.
+
+on:
+  pull_request:
+    paths:
+      - "backend/**"
+      - "frontend/**"
+      - ".github/workflows/tests.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: kuryer
+          POSTGRES_PASSWORD: secret
+          POSTGRES_DB: kuryer_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U kuryer"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_USERNAME: kuryer
+      DB_PASSWORD: secret
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          extensions: intl, zip, bcmath, gd, pdo_pgsql, pgsql, exif, pcntl
+          tools: composer:v2
+          coverage: none
+
+      - name: Composer install
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Build admin assets (the views need the Vite manifest)
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+
+      - name: Prepare .env
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: PHPUnit
+        run: php artisan test --compact
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci
+
+      - name: Type check
+        run: npx tsc --noEmit
+
+      - name: Build (the API is not reachable here, so pages render with their bundled fallback copy)
+        run: npm run build
+        env:
+          NEXT_PUBLIC_API_URL: http://127.0.0.1:9/api/v1
