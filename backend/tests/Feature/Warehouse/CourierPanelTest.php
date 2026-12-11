@@ -67,7 +67,7 @@ class CourierPanelTest extends TestCase
         foreach ($urls as $url) {
             $this->get($url)->assertOk();
         }
-        $this->get('/admin/panel/assigned')->assertSee('Kuryer (çatdırma) təyin edildi');
+        $this->get('/admin/panel/assigned')->assertSee('Kuryer Təyin Edildi');
         $this->get('/admin/panel/parcels/export')->assertOk()->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         $this->get('/admin/panel/unknown/export')->assertNotFound();
 

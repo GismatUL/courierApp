@@ -58,6 +58,28 @@ final class ParcelActions
         return self::all()[$action] ?? throw new \InvalidArgumentException("Unknown parcel action [{$action}].");
     }
 
+    /** Bulk actions of the old system's "Kütləni Seçin" menu (sistem.kuryer.net), action => label. */
+    public const BULK_MENU = [
+        'assign_pickup' => 'Yığma Təyin Et',
+        'transfer_to_hub' => 'Mərkəz Transferi',
+        'received_by_hub' => 'Mərkəz tərəfindən qəbul edilib',
+        'assign_delivery' => 'Çatdırılma Adamını Təyin Et',
+        'assign_return' => 'Geri qaytarmanı Partnyora təyin et',
+    ];
+
+    /** Menu label for undoing an event of this action, worded as in the old system ("Çatdırılma Ləğv Edildi"). */
+    public static function undoLabel(string $action): string
+    {
+        return match ($action) {
+            'assign_pickup' => 'Yığma Təyin Edilmədi',
+            'delivered' => 'Çatdırılma Ləğv Edildi',
+            'partial_delivered' => 'Qismən Çatdırılma Ləğv Edildi',
+            'assign_delivery' => 'Kuryer Təyini Ləğv Edildi',
+            'address_confirmed', 'shelf', 'zone' => 'Son dəyişikliyi geri al',
+            default => (self::all()[$action]['label'] ?? $action).' — ləğv et',
+        };
+    }
+
     /** @return array<string, string> action => label, for actions allowed from this status */
     public static function availableFor(S $status): array
     {

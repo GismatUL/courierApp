@@ -242,7 +242,7 @@ class ParcelWorkflowTest extends TestCase
         $parcel = $this->parcel();
 
         $this->act($parcel, 'received_warehouse', ['hub_id' => $this->hub->id, 'sms' => ['customer', 'courier']]);
-        $this->assertSame([['994503334455', "Kuryer.net: {$parcel->tracking_id} — Anbara qəbul edildi"]], $sms->sent);
+        $this->assertSame([['994503334455', "Kuryer.net: {$parcel->tracking_id} — Anbara Qəbul Edildi"]], $sms->sent);
 
         $sms->sent = [];
         $this->act($parcel, 'assign_delivery', ['delivery_man_id' => $this->courier->id, 'sms' => ['courier', 'merchant']]);
