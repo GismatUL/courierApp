@@ -110,6 +110,9 @@ return [
             ['label' => 'Aktiv Gündəliklər', 'route' => 'admin.activity-logs.index', 'permission' => 'log_read'],
             ['label' => 'Valyuta', 'route' => 'admin.currencies.index', 'permission' => 'currency_read'],
         ]],
+
+        // Staff guide (resources/docs/admin-guide.md); open to every signed-in user, like the dashboard.
+        ['label' => 'Bələdçi', 'icon' => 'book-open', 'route' => 'admin.guide'],
     ],
 
     'locales' => ['az' => 'Azərbaycan', 'en' => 'English', 'ru' => 'Русский', 'tr' => 'Türkçe'],

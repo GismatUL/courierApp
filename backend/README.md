@@ -26,3 +26,9 @@ Artisan with `docker compose exec app …`.
 The admin panel and REST API follow the spec
 *Kuryer.net — Vahid Admin Panel üçün Texniki Tapşırıq* (§12.2 API contract,
 §13.2 build order).
+
+## Admin guide
+
+The staff guide to the admin panel (how each section works and the order to add data in) is
+[`resources/docs/admin-guide.md`](resources/docs/admin-guide.md). The panel shows it at
+`/admin/guide` (menu: **Bələdçi**), so editing that file updates the page.
