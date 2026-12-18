@@ -1,6 +1,8 @@
 @php($money = fn ($v) => number_format((float) $v, 2, ',', ' ').' ₼')
 <div class="flex flex-col gap-5">
-    <x-admin.page-header description="Saytdakı qiymət hesablayıcısı, sifariş forması və «Tariflər» səhifəsi bu qiymətlərdən istifadə edir. Dəyişiklik dərhal qüvvəyə minir." />
+    <x-admin.page-header description="Saytdakı qiymət hesablayıcısı, sifariş forması və «Tariflər» səhifəsi bu qiymətlərdən istifadə edir. Dəyişiklik dərhal qüvvəyə minir.">
+        @can('website_guide_read')<x-admin.button variant="ghost" :href="route('admin.website.guide').'#tarifler'"><x-admin.icon name="book-open" class="size-4" /> Təlimat</x-admin.button>@endcan
+    </x-admin.page-header>
 
     <x-admin.table>
         <x-slot:head>
