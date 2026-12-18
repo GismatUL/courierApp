@@ -1,6 +1,7 @@
 @php($baku = fn ($t) => $t?->timezone('Asia/Baku')->format('d.m.Y H:i'))
 <div class="flex flex-col gap-5">
     <x-admin.page-header description="Sifariş formasında daxil edilən kodlar. Endirim planlı çatdırılma endirimindən sonra tətbiq olunur. İstifadə olunmuş kod silinmir, passiv edilir.">
+        @can('website_guide_read')<x-admin.button variant="ghost" :href="route('admin.website.guide').'#promokodlar'"><x-admin.icon name="book-open" class="size-4" /> Təlimat</x-admin.button>@endcan
         @if ($this->can('create'))<x-admin.button wire:click="create"><x-admin.icon name="plus" class="size-4" /> Əlavə et</x-admin.button>@endif
     </x-admin.page-header>
 

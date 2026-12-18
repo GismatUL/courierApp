@@ -40,6 +40,8 @@ return [
             ['label' => 'Əlaqə və linklər', 'route' => 'admin.website.contacts', 'permission' => 'website_content_read'],
         ]],
 
+        ['label' => 'Təlimat', 'icon' => 'book-open', 'route' => 'admin.website.guide', 'permission' => 'website_guide_read'],
+
         // ── Courier CRM (spec menu): parcels, couriers, merchants, finance, staff, settings ──
         ['heading' => 'Kuryer CRM'],
 
