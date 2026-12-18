@@ -218,7 +218,7 @@
                                 </td>
                                 <td class="{{ $td }} text-right">{{ $zone['level'] }}</td>
                                 @foreach ($vehicles as $vehicle)
-                                    @php($t = $zone['tariffs'][$vehicle->value] ?? null)
+                                    @php $t = $zone['tariffs'][$vehicle->value] ?? null; @endphp
                                     <td class="{{ $td }} whitespace-nowrap">
                                         @if ($t && $t->status)
                                             {{ $azn($t->base) }} / {{ $num($t->included_km) }} / {{ $azn($t->per_km) }} · {{ $num($t->max_kg) }} kq
