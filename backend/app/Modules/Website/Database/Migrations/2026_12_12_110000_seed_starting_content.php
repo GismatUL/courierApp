@@ -11,7 +11,7 @@ use Illuminate\Database\Migrations\Migration;
  * Deploys only run `migrate`, so the starting content of the seeders never reached production: the admin showed
  * empty cities, FAQ, tariffs, package types, reject reasons and currencies, and every /cities/{slug} page was a 404.
  * The seeders are idempotent (rows are matched by name / code and left as staff edited them), so running them here
- * fills only what is missing.
+ * fills only what is missing. Dated after create_site_texts_table, because WebsiteSeeder also writes the page texts.
  */
 return new class extends Migration
 {
