@@ -14,4 +14,7 @@ interface AddressSearch
 
     /** The best match of a typed address that was not chosen from the suggestions, or null. */
     public function locate(string $address): ?Place;
+
+    /** The nearest address of a point chosen on the map (for its label), or null. */
+    public function reverse(float $lat, float $lng): ?Place;
 }

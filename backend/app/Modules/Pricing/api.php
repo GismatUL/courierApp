@@ -10,3 +10,4 @@ Route::get('/tariffs', [PricingController::class, 'tariffs'])->name('tariffs.ind
 // The calculator re-quotes as the visitor types (debounced), so the default API limit applies.
 Route::post('/quote', [PricingController::class, 'quote'])->name('quote');
 Route::get('/places', AddressController::class)->middleware('throttle:address-search')->name('places.search');
+Route::get('/places/pin', [AddressController::class, 'pin'])->middleware('throttle:address-search')->name('places.pin');

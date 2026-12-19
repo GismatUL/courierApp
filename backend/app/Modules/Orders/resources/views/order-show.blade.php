@@ -22,6 +22,12 @@
                             <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand text-xs font-semibold text-white">{{ chr(65 + $stop->position) }}</span>
                             <div class="flex flex-col gap-0.5">
                                 <p class="font-semibold">{{ $stop->address }}</p>
+                                @if ($stop->lat !== null && $stop->lng !== null)
+                                    <a href="https://www.openstreetmap.org/?mlat={{ $stop->lat }}&mlon={{ $stop->lng }}#map=18/{{ $stop->lat }}/{{ $stop->lng }}" target="_blank" rel="noopener"
+                                       class="text-xs text-brand hover:underline">Xəritədə bax ({{ number_format((float) $stop->lat, 5) }}, {{ number_format((float) $stop->lng, 5) }}) ↗</a>
+                                @else
+                                    <p class="text-xs text-amber-700">Koordinat yoxdur — qiymət təxmini məsafə ilə hesablanıb.</p>
+                                @endif
                                 <p class="text-muted">
                                     {{ $stop->kind === 'pickup' ? 'Götürülmə' : 'Çatdırılma' }}
                                     @if ($stop->time_window) · {{ $stop->time_window }} @endif

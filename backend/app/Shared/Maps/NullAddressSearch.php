@@ -14,4 +14,9 @@ class NullAddressSearch implements AddressSearch
     {
         return null;
     }
+
+    public function reverse(float $lat, float $lng): ?Place
+    {
+        return null;
+    }
 }

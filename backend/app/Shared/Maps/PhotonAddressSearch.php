@@ -24,6 +24,9 @@ class PhotonAddressSearch implements AddressSearch
 
     private const BAKU = ['lat' => 40.4093, 'lon' => 49.8671];
 
+    /** OpenStreetMap mixes languages in city names ("Baku", "Баку"): shown in Azerbaijani. */
+    private const CITY_NAMES = ['Baku' => 'Bakı', 'Баку' => 'Bakı', 'Sumgait' => 'Sumqayıt', 'Сумгаит' => 'Sumqayıt', 'Ganja' => 'Gəncə', 'Гянджа' => 'Gəncə', 'Khirdalan' => 'Xırdalan', 'Хырдалан' => 'Xırdalan'];
+
     private const FOLD = ['ə' => 'e', 'ı' => 'i', 'ö' => 'o', 'ü' => 'u', 'ş' => 's', 'ç' => 'c', 'ğ' => 'g', 'i̇' => 'i'];
 
     public function __construct(private readonly string $url) {}
@@ -36,12 +39,53 @@ class PhotonAddressSearch implements AddressSearch
             return [];
         }
 
-        $key = 'photon:'.$limit.':'.sha1(mb_strtolower($query));
+        $key = 'photon:v2:'.$limit.':'.sha1(mb_strtolower($query));
 
         // Cached as plain arrays: the cache does not unserialize objects of classes it does not allow.
-        $rows = Cache::remember($key, now()->addDay(), fn () => $this->search($query, $limit)) ?? [];
+        $rows = Cache::get($key);
+        if (! is_array($rows)) {
+            [$rows, $complete] = $this->search($query, $limit) ?? [[], false];
+            // An answer missing one of its requests (rate limit, timeout) is used once but not kept: a
+            // failed ə-variant must not leave "settar behlulzade 59" with no suggestions for a day.
+            if ($complete) {
+                Cache::put($key, $rows, now()->addDay());
+            }
+        }
 
         return array_map(fn (array $row) => new Place(...$row), $rows);
+    }
+
+    public function reverse(float $lat, float $lng): ?Place
+    {
+        $key = sprintf('photon:reverse:%.5f,%.5f', $lat, $lng);
+        $row = Cache::get($key);
+
+        if (! is_array($row)) {
+            try {
+                $response = Http::baseUrl($this->url)
+                    ->withUserAgent(config('app.name').' address search')
+                    ->acceptJson()
+                    ->timeout(4)
+                    ->get('/reverse', ['lat' => $lat, 'lon' => $lng, 'limit' => 1, 'radius' => 0.3]);
+            } catch (ConnectionException $e) {
+                Log::warning('Photon unreachable: '.$e->getMessage());
+
+                return null;
+            }
+
+            $feature = $response->successful() ? ($response->json('features.0') ?? []) : null;
+            if ($feature === null) {
+                Log::warning('Photon reverse answered '.$response->status());
+
+                return null;
+            }
+
+            $place = $feature === [] ? null : $this->place((array) ($feature['properties'] ?? []), [$lng, $lat], null);
+            $row = $place === null ? [] : ['title' => $place->title, 'subtitle' => $place->subtitle, 'lat' => $lat, 'lng' => $lng];
+            Cache::put($key, $row, now()->addDay());
+        }
+
+        return $row === [] ? null : new Place(...$row);
     }
 
     public function locate(string $address): ?Place
@@ -49,14 +93,19 @@ class PhotonAddressSearch implements AddressSearch
         return $this->suggest($address, 1)[0] ?? null;
     }
 
-    /** @return list<array{title: string, subtitle: ?string, lat: float, lng: float}>|null null when Photon could not be asked (not cached) */
+    /**
+     * @return array{0: list<array{title: string, subtitle: ?string, lat: float, lng: float, approximate: bool}>, 1: bool}|null
+     *         [rows, every request answered]; null when Photon could not be asked at all
+     */
     private function search(string $query, int $limit): ?array
     {
         $features = $this->fetch($query, $limit);
         $lower = mb_strtolower($query);
+        $complete = $features !== null;
 
         if (str_contains($lower, 'e') && ! str_contains($lower, 'ə')) {
             $variant = $this->fetch(str_replace('e', 'ə', $lower), $limit);
+            $complete = $complete && $variant !== null;
             $features = $features === null && $variant === null ? null : [...($features ?? []), ...($variant ?? [])];
         }
 
@@ -82,7 +131,7 @@ class PhotonAddressSearch implements AddressSearch
         $baku = fn (Place $p) => ($p->lat - self::BAKU['lat']) ** 2 + ($p->lng - self::BAKU['lon']) ** 2;
         usort($places, fn (Place $a, Place $b) => [$this->score($b, $words), $baku($a)] <=> [$this->score($a, $words), $baku($b)]);
 
-        return array_map(fn (Place $p) => ['title' => $p->title, 'subtitle' => $p->subtitle, 'lat' => $p->lat, 'lng' => $p->lng], array_slice($places, 0, $limit));
+        return [array_map(fn (Place $p) => ['title' => $p->title, 'subtitle' => $p->subtitle, 'lat' => $p->lat, 'lng' => $p->lng, 'approximate' => $p->approximate], array_slice($places, 0, $limit)), $complete];
     }
 
     /** @return list<array<string, mixed>>|null */
@@ -128,15 +177,18 @@ class PhotonAddressSearch implements AddressSearch
 
         // A street without the typed house number: keep the number (the point is somewhere on the street).
         // Not on names that end in their own number ("… keçid 1", "28 May" contains the typed one).
+        $approximate = false;
         if ($number !== null && ($p['osm_key'] ?? null) === 'highway' && ! isset($p['housenumber'])
             && ! preg_match('/\d\s*$/u', $title) && ! preg_match('/(^|\s)'.preg_quote($number, '/').'(\s|$)/u', $title)) {
             $title .= ' '.$number;
+            $approximate = true;
         }
 
-        $parts = array_filter([$name !== null && $street !== '' ? $street : null, $p['district'] ?? null, $p['city'] ?? $p['county'] ?? $p['state'] ?? null]);
+        $city = $p['city'] ?? $p['county'] ?? $p['state'] ?? null;
+        $parts = array_filter([$name !== null && $street !== '' ? $street : null, $p['district'] ?? null, $city === null ? null : (self::CITY_NAMES[$city] ?? $city)]);
         $subtitle = implode(', ', array_unique($parts));
 
-        return new Place(mb_substr($title, 0, 200), $subtitle === '' ? null : mb_substr($subtitle, 0, 250), (float) $coordinates[1], (float) $coordinates[0]);
+        return new Place(mb_substr($title, 0, 200), $subtitle === '' ? null : mb_substr($subtitle, 0, 250), (float) $coordinates[1], (float) $coordinates[0], $approximate);
     }
 
     /** "Səttar Bəhlulzadə 59" → "59"; the first number token, e.g. 15a. */

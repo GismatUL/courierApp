@@ -10,6 +10,8 @@ final readonly class Place
         public ?string $subtitle,
         public float $lat,
         public float $lng,
+        /** The house number was typed but is not on the map: the point is somewhere on the street. */
+        public bool $approximate = false,
     ) {}
 
     public function label(): string

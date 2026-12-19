@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Pricing;
 
+use App\Modules\Access\Models\User;
 use App\Modules\Clients\Models\ClientAccount;
 use App\Modules\Orders\Models\OrderStop;
 use App\Modules\Pricing\Database\Seeders\PricingSeeder;
@@ -187,5 +188,83 @@ class AddressDistanceTest extends TestCase
             ->map(fn ($s) => $s->lat === null ? null : [round($s->lat, 6), round($s->lng, 6)])->all();
 
         $this->assertSame([[self::FOUNTAIN['lat'], self::FOUNTAIN['lng']], null], $located);
+
+        // staff see the priced point on the order page, and which stop has none
+        $this->actingAs(User::factory()->withPermissions(['website_order_read'])->create());
+        $this->get('/admin/website-orders/'.OrderStop::query()->value('order_id'))->assertOk()
+            ->assertSee('mlat=40.3714&mlon=49.8372', false)
+            ->assertSee('Koordinat yoxdur');
+    }
+
+    public function test_a_failed_schwa_variant_is_not_cached_as_nothing_found(): void
+    {
+        $street = $this->feature(['name' => 'Səttar Bəhlulzadə küçəsi', 'city' => 'Bakı', 'countrycode' => 'AZ', 'osm_key' => 'highway'], 49.83, 40.42);
+        // first visit: the plain query finds nothing and the ə-variant is rate-limited
+        Http::fakeSequence('photon.test/*')
+            ->push(['features' => []])
+            ->push('Too many requests', 503)
+            ->push(['features' => []])
+            ->push(['features' => [$street]]);
+
+        $this->getJson('/api/v1/places?q='.urlencode('settar behlulzade 59'))->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson('/api/v1/places?q='.urlencode('settar behlulzade 59'))->assertOk()
+            ->assertJsonPath('data.0.label', 'Səttar Bəhlulzadə küçəsi 59, Bakı');
+        Http::assertSentCount(4);
+    }
+
+    public function test_a_house_number_missing_from_the_map_is_marked_approximate(): void
+    {
+        $this->fakePhoton([
+            $this->feature(['name' => 'Abay Kunanbayev küçəsi', 'district' => 'Binəqədi rayonu', 'city' => 'Baku', 'countrycode' => 'AZ', 'osm_key' => 'highway'], 49.85, 40.43),
+            $this->feature(['street' => 'Atatürk prospekti', 'housenumber' => '112', 'city' => 'Баку', 'countrycode' => 'AZ', 'osm_key' => 'building'], 49.87, 40.40),
+        ]);
+
+        $data = $this->getJson('/api/v1/places?q='.urlencode('Abay Kunanbayev 112'))->assertOk()->json('data');
+        $byTitle = array_column($data, null, 'title');
+
+        $this->assertTrue($byTitle['Abay Kunanbayev küçəsi 112']['approximate']);
+        $this->assertFalse($byTitle['Atatürk prospekti 112']['approximate']);
+        // OpenStreetMap's "Baku" / "Баку" are shown in Azerbaijani
+        $this->assertSame('Binəqədi rayonu, Bakı', $byTitle['Abay Kunanbayev küçəsi 112']['subtitle']);
+        $this->assertSame('Bakı', $byTitle['Atatürk prospekti 112']['subtitle']);
+    }
+
+    public function test_a_pin_keeps_the_typed_address_and_prices_from_the_pin(): void
+    {
+        Http::fake();
+
+        $pin = $this->getJson('/api/v1/places/pin?'.http_build_query(['lat' => self::HEYDAR_ALIYEV_CENTER['lat'], 'lng' => self::HEYDAR_ALIYEV_CENTER['lng'], 'label' => 'Abay Kunanbayev küçəsi 112, mənzil 5']))
+            ->assertOk()->json('data');
+
+        $this->assertSame('Abay Kunanbayev küçəsi 112, mənzil 5', $pin['label']);
+        $this->assertFalse($pin['approximate']);
+        $this->assertSame(self::HEYDAR_ALIYEV_CENTER, PlaceToken::read($pin['id'], $pin['label']));
+
+        $quote = $this->quote([$this->stop('Fəvvarələr meydanı', 'Bakı', self::FOUNTAIN), ['address' => $pin['label'], 'place_id' => $pin['id']]]);
+        $this->assertEquals(round($this->straightKm() * 1.3, 1), $quote['distance_km']);
+        // the label came from the visitor, so the maps provider was not asked
+        Http::assertNothingSent();
+    }
+
+    public function test_a_pin_without_text_is_named_by_the_nearest_address(): void
+    {
+        Http::fakeSequence('photon.test/*')
+            ->push(['features' => [$this->feature(['street' => 'Füzuli küçəsi', 'housenumber' => '49', 'district' => 'Nəsimi rayonu', 'city' => 'Baku', 'countrycode' => 'AZ', 'osm_key' => 'building'], 49.84, 40.38)]])
+            ->push(['features' => []]);
+
+        $this->getJson('/api/v1/places/pin?lat=40.380000&lng=49.840000')->assertOk()
+            ->assertJsonPath('data.label', 'Füzuli küçəsi 49, Nəsimi rayonu, Bakı')
+            ->assertJsonPath('data.lat', 40.38);
+        Http::assertSent(fn (Request $r) => str_contains($r->url(), '/reverse'));
+
+        $this->getJson('/api/v1/places/pin?lat=40.5&lng=49.9')->assertOk()
+            ->assertJsonPath('data.label', 'Xəritədə seçilmiş nöqtə (40.50000, 49.90000)');
+    }
+
+    public function test_a_pin_must_be_in_azerbaijan(): void
+    {
+        $this->getJson('/api/v1/places/pin?lat=41.72&lng=44.50')->assertUnprocessable()->assertJsonValidationErrors('lng');
+        $this->getJson('/api/v1/places/pin?lat=55.75&lng=37.61')->assertUnprocessable()->assertJsonValidationErrors(['lat', 'lng']);
+        $this->getJson('/api/v1/places/pin')->assertUnprocessable()->assertJsonValidationErrors(['lat', 'lng']);
     }
 }
