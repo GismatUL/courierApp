@@ -84,15 +84,29 @@ class SystemLogsTest extends TestCase
 
     public function test_log_sms_gateway_entries_are_recognised(): void
     {
-        File::put($this->dir.'/laravel.log', '');
-        config(['logging.channels.qa' => ['driver' => 'single', 'path' => $this->dir.'/laravel.log']]);
-        config(['logging.default' => 'qa']);
+        // The sms channel logs at debug level whatever LOG_LEVEL says (production uses warning).
+        config(['logging.channels.sms' => ['driver' => 'single', 'path' => $this->dir.'/sms.log', 'level' => 'debug']]);
+        config(['logging.channels.stack.level' => 'warning', 'logging.default' => 'stack']);
 
         (new LogSmsGateway)->send('+994775107789', 'Kuryer.net təsdiq kodu: 123456. Kodu heç kimə deməyin.');
 
-        $sms = (new LogReader($this->dir))->entries('laravel.log', smsOnly: true);
+        $this->assertStringNotContainsString('123456', File::get($this->dir.'/laravel.log'));
+        $sms = (new LogReader($this->dir))->entries('sms.log', smsOnly: true);
         $this->assertCount(1, $sms);
         $this->assertSame('+99477510****', $sms[0]['sms']['to']);
         $this->assertStringContainsString('123456', $sms[0]['sms']['text']);
+    }
+
+    public function test_sms_switch_opens_the_sms_log(): void
+    {
+        File::put($this->dir.'/sms.log', '[2026-12-19 16:40:00] production.INFO: SMS {"to":"+99477510****","message":"Kuryer.net təsdiq kodu: 777111. Kodu heç kimə deməyin."} ');
+        touch($this->dir.'/laravel.log', time() + 10);
+        $this->actingAs(User::factory()->withPermissions(['system_log_read'])->create());
+
+        Livewire::test(SystemLogs::class)
+            ->assertSet('file', 'laravel.log')
+            ->set('sms', true)
+            ->assertSet('file', 'sms.log')
+            ->assertSee('777111');
     }
 }

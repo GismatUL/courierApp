@@ -34,8 +34,13 @@ class SystemLogs extends Component
     public function render(LogReader $reader)
     {
         $files = $reader->files();
-        if (! in_array($this->file, $files, true)) {
-            $this->file = in_array('laravel.log', $files, true) ? 'laravel.log' : ($files[0] ?? '');
+        $smsFiles = array_values(array_filter($files, fn (string $f) => str_starts_with($f, 'sms')));
+        if ($this->sms && $smsFiles && ! in_array($this->file, $smsFiles, true)) {
+            // SMS are written to their own channel (storage/logs/sms-*.log): open its newest file.
+            $this->file = $smsFiles[0];
+        } elseif (! in_array($this->file, $files, true)) {
+            $appFiles = array_values(array_diff($files, $smsFiles));
+            $this->file = $appFiles[0] ?? $files[0] ?? '';
         }
 
         return view('settings::system-logs', [
