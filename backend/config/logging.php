@@ -73,6 +73,16 @@ return [
             'replace_placeholders' => true,
         ],
 
+        // LogSmsGateway (no SMS provider yet): its own file and level, so SMS codes are kept even where
+        // LOG_LEVEL=warning (production) and can be read in Tənzimləmələr → Sistem jurnalı.
+        'sms' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/sms.log'),
+            'level' => 'debug',
+            'max_files' => env('LOG_SMS_DAYS', 7),
+            'replace_placeholders' => true,
+        ],
+
         'monthly' => [
             'driver' => 'monthly',
             'path' => storage_path('logs/laravel.log'),
