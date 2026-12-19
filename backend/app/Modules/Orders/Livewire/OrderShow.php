@@ -98,7 +98,12 @@ class OrderShow extends Component
 
     public function render()
     {
-        $order = Order::with(['client', 'courier.user', 'stops', 'events.courier.user', 'promoCode', 'rating'])->findOrFail($this->orderId);
+        $order = Order::with([
+            'client', 'courier.user', 'events.courier.user', 'promoCode', 'rating',
+            // the point each stop was priced from, so staff can check it on a map
+            'stops' => fn ($q) => $q->select('order_stops.*')
+                ->selectRaw('ST_Y(location::geometry) as lat, ST_X(location::geometry) as lng'),
+        ])->findOrFail($this->orderId);
 
         return view('orders::order-show', [
             'order' => $order,

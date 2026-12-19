@@ -115,7 +115,7 @@ export function OrderMobile(p: OrderMobileProps) {
                   <h2 className="whitespace-pre text-[23px] font-bold">{title}</h2>
                   {i > 1 && <button type="button" onClick={() => p.removePoint(i)} className="text-sm font-semibold text-muted">Sil</button>}
                 </div>
-                <BoxField label="Ünvan · xəritədə seç ↗" normalCase><AddressInput className={input} value={pt.address} onChange={(address, placeId) => p.update(i, { address, placeId })} placeholder={s.address} /></BoxField>
+                <BoxField label="Ünvan (küçə və ev nömrəsi)" normalCase><AddressInput className={input} value={pt.address} onChange={(address, placeId) => p.update(i, { address, placeId })} placeholder={s.address} /></BoxField>
                 <BoxField label="Tarix və vaxt aralığı" normalCase><input className={input} value={pt.window} onChange={(e) => p.update(i, { window: e.target.value })} placeholder={s.window} /></BoxField>
                 <BoxField label="Əlaqədar şəxs" normalCase><input className={input} value={pt.name} onChange={(e) => p.update(i, { name: e.target.value })} placeholder={s.name} /></BoxField>
                 <BoxField label="Telefon nömrəsi" normalCase><input className={input} type="tel" value={pt.phone} onChange={(e) => p.update(i, { phone: e.target.value })} placeholder={s.phone} /></BoxField>

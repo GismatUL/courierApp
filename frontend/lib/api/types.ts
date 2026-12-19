@@ -105,4 +105,5 @@ export type OrderStats = { today: number; today_delivered: number; today_open: n
 export type Page<T> = { data: T[]; meta: { page: number; per_page: number; total: number; last_page: number } };
 
 /** GET /api/v1/places?q= — a real address; send `id` back as the stop's place_id with `label` as its address. */
-export type AddressSuggestion = { id: string; label: string; title: string; subtitle: string | null; lat: number; lng: number };
+/** approximate: the typed house number is not on the map, so the point is only somewhere on the street. */
+export type AddressSuggestion = { id: string; label: string; title: string; subtitle: string | null; lat: number; lng: number; approximate?: boolean };

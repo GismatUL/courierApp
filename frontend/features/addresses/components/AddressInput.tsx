@@ -1,10 +1,11 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
 import clsx from "clsx";
-import { Loader2, MapPin, SearchX } from "lucide-react";
+import { Loader2, LocateFixed, MapPin, SearchX } from "lucide-react";
 import type { AddressSuggestion } from "@/lib/api/types";
 import { useI18n } from "@/lib/i18n";
-import { searchAddresses } from "@/features/addresses/api";
+import { pinAddress, searchAddresses } from "@/features/addresses/api";
+import { MapPicker } from "@/features/addresses/components/MapPicker";
 
 type Props = {
   value: string;
@@ -19,6 +20,8 @@ type Props = {
  * Address field with suggestions while typing (GET /api/v1/places, 250 ms after the last key, from 3 characters).
  * Meant for the inside of a BoxField: the list opens under the whole box. Arrow keys, Enter and Escape work as in
  * a combobox; the visitor may also keep their own text, which the server then locates itself.
+ * "Xəritədə seç" opens a map to put the pin on the building: the text stays, the price follows the pin. It is
+ * offered with a warning when the chosen suggestion's house number is not on the map (the point is approximate).
  */
 export function AddressInput({ value, onChange, className, placeholder, required }: Props) {
   const { lang } = useI18n();
@@ -30,6 +33,28 @@ export function AddressInput({ value, onChange, className, placeholder, required
   const [active, setActive] = useState(-1);
   const typed = useRef(false);
   const latest = useRef(0);
+  // The chosen suggestion or pin; cleared by typing.
+  const [chosen, setChosen] = useState<AddressSuggestion | null>(null);
+  const [picking, setPicking] = useState(false);
+  const [pinBusy, setPinBusy] = useState(false);
+  const [pinError, setPinError] = useState<string | null>(null);
+
+  const pin = (point: { lat: number; lng: number }) => {
+    setPinBusy(true);
+    setPinError(null);
+    pinAddress(point.lat, point.lng, value, lang)
+      .then((place) => {
+        typed.current = false;
+        latest.current++;
+        setItems([]);
+        setStatus("idle");
+        setChosen({ ...place, approximate: false });
+        setPicking(false);
+        onChange(place.label, place.id);
+      })
+      .catch((e: unknown) => setPinError(e instanceof Error ? e.message : "Nöqtəni saxlamaq alınmadı."))
+      .finally(() => setPinBusy(false));
+  };
 
   useEffect(() => {
     const q = value.trim();
@@ -56,6 +81,7 @@ export function AddressInput({ value, onChange, className, placeholder, required
     setItems([]);
     setStatus("idle");
     setOpen(false);
+    setChosen(s);
     onChange(s.label, s.id);
   };
 
@@ -73,11 +99,11 @@ export function AddressInput({ value, onChange, className, placeholder, required
         aria-busy={loading}
         aria-activedescendant={shown && active >= 0 ? `${listId}-${active}` : undefined}
         autoComplete="off"
-        className={clsx(className, "pr-7")}
+        className={clsx(className, "pr-14")}
         value={value}
         placeholder={placeholder}
         required={required}
-        onChange={(e) => { typed.current = true; setOpen(true); onChange(e.target.value); }}
+        onChange={(e) => { typed.current = true; setChosen(null); setOpen(true); onChange(e.target.value); }}
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
         onKeyDown={(e) => {
@@ -97,7 +123,32 @@ export function AddressInput({ value, onChange, className, placeholder, required
         }}
       />
       {loading && (
-        <Loader2 aria-hidden className="absolute right-0 top-1/2 size-[18px] -translate-y-1/2 animate-spin text-brand-500" strokeWidth={2.25} />
+        <Loader2 aria-hidden className="absolute right-8 top-1/2 size-[18px] -translate-y-1/2 animate-spin text-brand-500" strokeWidth={2.25} />
+      )}
+      <button
+        type="button"
+        onClick={() => { setPinError(null); setPicking(true); }}
+        title="Xəritədə seç"
+        aria-label="Ünvanı xəritədə seç"
+        className="absolute right-0 top-1/2 -translate-y-1/2 rounded-lg p-1 text-muted hover:bg-surface hover:text-brand-500"
+      >
+        <LocateFixed className="size-[18px]" strokeWidth={2} />
+      </button>
+      {chosen?.approximate && (
+        <p role="status" className="mt-2 text-[13px] font-medium leading-[1.4] text-amber-700">
+          Bu ev nömrəsi xəritədə yoxdur — nöqtə küçə üzrə təxminidir.{" "}
+          <button type="button" className="font-semibold underline" onClick={() => { setPinError(null); setPicking(true); }}>Binanı xəritədə seçin</button>
+        </p>
+      )}
+      {picking && (
+        <MapPicker
+          start={chosen ? { lat: chosen.lat, lng: chosen.lng } : null}
+          address={value}
+          busy={pinBusy}
+          error={pinError}
+          onConfirm={pin}
+          onClose={() => setPicking(false)}
+        />
       )}
       {panel && (
         <div className="absolute -left-[17px] -right-[17px] top-[calc(100%+17px)] z-30 overflow-hidden rounded-xl border border-line bg-card shadow-[0px_12px_40px_rgba(89,26,31,0.12)]">

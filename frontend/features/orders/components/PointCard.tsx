@@ -16,7 +16,7 @@ export function PointCard({ index, point, onChange, onRemove }: { index: number;
         <h3 className="flex-1 text-xl font-bold text-ink">{pickup ? "Götürülmə nöqtəsi" : "Çatdırılma nöqtəsi"}</h3>
         {onRemove && <button type="button" onClick={onRemove} className="text-sm font-semibold text-muted hover:text-rose-600">Sil</button>}
       </div>
-      <BoxField label="Ünvan · xəritədə seç  ↗" normalCase className="[&>span]:whitespace-pre">
+      <BoxField label="Ünvan (küçə və ev nömrəsi)" normalCase className="[&>span]:whitespace-pre">
         <AddressInput className={input} value={point.address} onChange={(address, placeId) => onChange({ address, placeId })} placeholder={s.address} />
       </BoxField>
       <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
