@@ -111,6 +111,7 @@ return [
             ['label' => 'Google Xəritə', 'route' => 'admin.settings.map', 'permission' => 'general_settings_read'],
             ['label' => 'Aktiv Gündəliklər', 'route' => 'admin.activity-logs.index', 'permission' => 'log_read'],
             ['label' => 'Valyuta', 'route' => 'admin.currencies.index', 'permission' => 'currency_read'],
+            ['label' => 'Sistem jurnalı', 'route' => 'admin.settings.logs', 'permission' => 'system_log_read'],
         ]],
     ],
 
