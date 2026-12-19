@@ -10,6 +10,7 @@ import { afterLogin, saveSmsFlow } from "@/features/auth/session";
 import { apiPost, errorText } from "@/lib/api/client";
 import type { AccountType } from "@/lib/api/types";
 import { useI18n } from "@/lib/i18n";
+import { refreshMe } from "@/features/auth/useMe";
 
 /* Figma frame "09 · Telefonla giriş" (2:20268), workspace 2:20270 — updated in the Figma Make code layer (7:988):
    phone + password sign-in, "Şifrəni unutmusunuz?", and SMS sign-in as the fallback link. */
@@ -60,6 +61,7 @@ export function LoginScreen() {
           e.preventDefault();
           run(async () => {
             await apiPost("/auth/login", { phone, password }, lang);
+            refreshMe();
             router.push(afterLogin());
           });
         }}

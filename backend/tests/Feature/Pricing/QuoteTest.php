@@ -206,4 +206,38 @@ class QuoteTest extends TestCase
         $this->assertEquals(15, $data['rules']['scheduled_discount_pct']);
         $this->assertSame('100.00', $data['rules']['insurance_included_value']);
     }
+
+    public function test_the_quote_says_which_weight_limit_applied(): void
+    {
+        $quote = $this->quote(['vehicle' => 'moto', 'mode' => 'fast', 'stops' => $this->route(5), 'weight' => 2]);
+
+        $this->assertEquals(30, $quote['max_kg']);
+    }
+
+    public function test_loaders_only_with_a_car_or_a_truck(): void
+    {
+        foreach (['foot', 'moto'] as $vehicle) {
+            $this->postJson('/api/v1/quote', ['vehicle' => $vehicle, 'mode' => 'fast', 'stops' => $this->route(5), 'weight' => 2, 'extras' => ['loaders' => 1]])
+                ->assertUnprocessable()
+                ->assertJsonPath('errors', ['extras.loaders' => ['Yükdaşıyan köməkçi yalnız avtomobil və yük maşını ilə mümkündür.']]);
+        }
+
+        $this->quote(['vehicle' => 'car', 'mode' => 'fast', 'stops' => $this->route(5), 'weight' => 2, 'extras' => ['loaders' => 1]]);
+    }
+
+    public function test_a_drop_off_cannot_be_the_pickup_address(): void
+    {
+        $this->postJson('/api/v1/quote', ['vehicle' => 'moto', 'mode' => 'fast', 'weight' => 2, 'stops' => [
+            ['address' => 'Nizami küçəsi 10, Bakı'], ['address' => 'B1'], ['address' => ' nizami küçəsi  10 bakı '],
+        ]])->assertUnprocessable()
+            ->assertJsonPath('errors', ['stops.2.address' => ['Çatdırılma ünvanı götürülmə ünvanı ilə eyni ola bilməz.']]);
+    }
+
+    public function test_weight_must_be_positive_and_messages_are_in_azerbaijani(): void
+    {
+        $this->postJson('/api/v1/quote', ['vehicle' => 'moto', 'mode' => 'fast', 'stops' => [['address' => 'A']], 'weight' => 0])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.weight.0', 'Çəki 0-dan böyük olmalıdır.')
+            ->assertJsonPath('errors.stops.0', 'Götürülmə və ən azı bir çatdırılma ünvanı lazımdır.');
+    }
 }

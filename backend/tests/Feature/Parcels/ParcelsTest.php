@@ -5,6 +5,7 @@ namespace Tests\Feature\Parcels;
 use App\Modules\Access\Models\User;
 use App\Modules\Merchants\Models\MerchantDeliveryCharge;
 use App\Modules\Merchants\Models\MerchantShop;
+use App\Modules\Merchants\Services\MerchantService;
 use App\Modules\Parcels\Enums\ParcelStatus;
 use App\Modules\Parcels\Livewire\ImportParcels;
 use App\Modules\Parcels\Livewire\ParcelEditor;
@@ -225,5 +226,21 @@ class ParcelsTest extends TestCase
         $writer->close();
 
         return UploadedFile::fake()->createWithContent('paketler.xlsx', file_get_contents($path));
+    }
+
+    public function test_editor_explains_an_empty_shop_list(): void
+    {
+        Livewire::test(ParcelEditor::class)
+            ->assertSee('Əvvəlcə partnyoru seçin.')
+            ->set('data.merchant_id', (string) $this->merchant->id)
+            ->assertSee('Bu partnyorun aktiv filialı yoxdur')
+            ->assertDontSee('Əvvəlcə partnyoru seçin.');
+
+        app(MerchantService::class)->saveShop($this->merchant, null, ['name' => 'Gənclik filialı', 'contact_no' => '994501110001', 'address' => 'Bakı, Gənclik', 'latitude' => 40.4006, 'longitude' => 49.8516, 'status' => true]);
+
+        Livewire::test(ParcelEditor::class)
+            ->set('data.merchant_id', (string) $this->merchant->id)
+            ->assertSee('Gənclik filialı')
+            ->assertDontSee('Bu partnyorun aktiv filialı yoxdur');
     }
 }

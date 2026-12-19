@@ -8,6 +8,7 @@ import { btn } from "@/components/ui/Button";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { useI18n, type Lang } from "@/lib/i18n";
 import { CityPicker } from "@/components/layout/CityPicker";
+import { useMe } from "@/features/auth/useMe";
 
 const LANGS: Lang[] = ["az", "ru", "en"];
 
@@ -22,6 +23,9 @@ export function Header() {
   const { t, lang, setLang } = useI18n();
   const [open, setOpen] = useState(false);
   const active = activeSection(usePathname());
+  // Signed in: the login link becomes the account (phone or name) and leads to the dashboard.
+  const client = useMe();
+  const account = client ? { href: "/dashboard", label: client.name?.trim() || client.phone } : { href: "/login", label: t.login };
   const current = (href: string) => (active === href ? { "aria-current": "page" as const } : {});
   // The red CTA stays primary on the home and order pages; when another header item is the
   // current page it steps back to the secondary style so it doesn't read as the active item.
@@ -59,7 +63,7 @@ export function Header() {
         <div className="flex shrink-0 items-center gap-4 xl:gap-[22px]">
           <Langs className="whitespace-nowrap xl:w-[108px] text-xs font-semibold leading-[1.35] text-ink" />
           <ThemeToggle />
-          <Link href="/login" {...current("/login")} className={clsx("whitespace-nowrap text-sm font-semibold leading-[1.4] hover:text-link xl:w-[68px]", active === "/login" ? activeLink : "text-ink")}>{t.login}</Link>
+          <Link href={account.href} {...current("/login")} className={clsx("whitespace-nowrap text-sm font-semibold leading-[1.4] hover:text-link", !client && "xl:w-[68px]", active === "/login" ? activeLink : "text-ink")}>{account.label}</Link>
           <Link href="/order" {...current("/order")} className={btn(ctaVariant, "lg", "whitespace-nowrap xl:w-[244px]")}>{t.order}&nbsp;&nbsp;↗</Link>
         </div>
       </div>
@@ -75,7 +79,7 @@ export function Header() {
         </div>
         <div className="flex gap-3">
           <Langs className="w-[180px] text-xs font-semibold text-ink" />
-          <Link href="/login" {...current("/login")} className={clsx("whitespace-pre text-[13px] font-semibold text-link", active === "/login" && "underline decoration-2 underline-offset-[6px]")}>{`${t.login}  ↗`}</Link>
+          <Link href={account.href} {...current("/login")} className={clsx("whitespace-pre text-[13px] font-semibold text-link", active === "/login" && "underline decoration-2 underline-offset-[6px]")}>{`${account.label}  ↗`}</Link>
           <ThemeToggle className="-my-2 ml-auto" />
         </div>
       </div>

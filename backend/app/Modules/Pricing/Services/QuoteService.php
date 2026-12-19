@@ -117,6 +117,8 @@ class QuoteService
             // price zone that set the tariff; null while no zone is drawn (vehicle tariffs apply)
             'zone' => $zone ? ['id' => $zone->id, 'name' => $zone->name] : null,
             'distance_km' => $km,
+            // the limit of the tariff that applied (a zone may allow less than the vehicle's general one)
+            'max_kg' => (float) $tariff->max_kg,
             'lines' => array_map(fn ($l) => [...$l, 'amount' => $this->money($l['amount'])], $lines),
             'total' => $this->money(max(0, round($subtotal, 2))),
             'currency' => 'AZN',

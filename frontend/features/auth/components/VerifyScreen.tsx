@@ -8,6 +8,7 @@ import { btn } from "@/components/ui/Button";
 import { afterLogin, readSmsFlow, saveSmsFlow, type SmsFlow } from "@/features/auth/session";
 import { apiPost, errorText } from "@/lib/api/client";
 import { useI18n } from "@/lib/i18n";
+import { refreshMe } from "@/features/auth/useMe";
 
 /* Figma frame "10 · SMS təsdiqi" (2:20272), workspace 2:20274.
    Confirms either a website sign-in (flow "login": signs in, or signs up a new number) or the phone of a
@@ -63,7 +64,7 @@ export function VerifyScreen() {
     try {
       await apiPost(ENDPOINTS[flow.flow].verify, { phone: flow.phone, code: code.join(""), type: flow.flow === "login" ? flow.type : undefined }, lang);
       try { sessionStorage.removeItem("sms-flow"); } catch {}
-      if (flow.flow === "login") router.push(afterLogin());
+      if (flow.flow === "login") { refreshMe(); router.push(afterLogin()); }
       else { setDone(true); setBusy(false); }
     } catch (e) {
       setError(errorText(e, lang));

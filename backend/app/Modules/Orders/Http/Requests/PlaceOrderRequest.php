@@ -44,6 +44,8 @@ class PlaceOrderRequest extends QuoteRequest
     /** The courier must be able to call every recipient: each drop-off (not the pickup) needs a phone; no contactless hand-over with cash. */
     public function withValidator($validator): void
     {
+        parent::withValidator($validator);
+
         $validator->after(function ($v) {
             foreach (array_slice((array) $this->input('stops'), 1, null, true) as $i => $stop) {
                 if (blank($stop['contact_phone'] ?? null)) {

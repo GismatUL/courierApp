@@ -13,6 +13,7 @@ import { azn, num } from "@/lib/format";
 import { VEHICLES, type Vehicle } from "@/features/pricing/vehicles";
 import { amount, extraTag, insuredUpTo, maxKgOf, useQuote, useTariffs, vehicleOptions } from "@/features/pricing/quote";
 import { ApiError, apiSend, errorText } from "@/lib/api/client";
+import { isAzPhone, uuid } from "@/lib/uuid";
 import { payOrder } from "@/features/payments/api";
 import type { Order } from "@/lib/api/types";
 import { useI18n } from "@/lib/i18n";
@@ -44,7 +45,8 @@ export function OrderScreen() {
   const [declared, setDeclared] = useState("");
   const [fragile, setFragile] = useState(false);
   const [oversize, setOversize] = useState(false);
-  const [extras, setExtras] = useState({ doorToDoor: true, loaders: 0, thermalBag: false, sms: true });
+  // Paid extras start off: the visitor opts in (only the free SMS is on).
+  const [extras, setExtras] = useState({ doorToDoor: false, loaders: 0, thermalBag: false, sms: true });
   const [payment, setPayment] = useState<"cash" | "card" | "balance">("cash");
   const [promo, setPromo] = useState("");
   const [appliedPromo, setAppliedPromo] = useState("");
@@ -77,10 +79,15 @@ export function OrderScreen() {
   const promoNote = quote?.promo ? (quote.promo.applied ? "Promokod tətbiq edildi." : (quote.promo.message ?? "")) : "";
   const update = (i: number, p: Partial<Point>) => setPoints((ps) => ps.map((x, j) => (j === i ? { ...x, ...p } : x)));
   const tariffs = useTariffs();
-  const maxKg = maxKgOf(tariffs, vehicle);
+  // A price zone may allow less than the vehicle's general limit; the quote says which applies here.
+  const maxKg = Math.min(maxKgOf(tariffs, vehicle), quote?.vehicle === vehicle && quote.max_kg ? Number(quote.max_kg) : Infinity);
   // The admin may lower a limit: keep the slider inside it.
   useEffect(() => { setWeight((w) => Math.min(w, maxKg)); }, [maxKg]);
+  // Loaders come only with a car or a truck (the API refuses them for Piyada and Moto).
+  const loadersOffered = vehicle === "car" || vehicle === "truck";
+  useEffect(() => { if (!loadersOffered) setExtras((e) => (e.loaders ? { ...e, loaders: 0 } : e)); }, [loadersOffered]);
   const extraList = EXTRAS.flatMap((x) => {
+    if (x.key === "loaders" && !loadersOffered) return [];
     const tag = extraTag(tariffs, x.key, x.price);
     return tag === null ? [] : [{ ...x, price: tag }];
   });
@@ -95,10 +102,13 @@ export function OrderScreen() {
   const placeOrder = async () => {
     if (points.some((p) => !p.address.trim())) return setPlaceError("Bütün ünvanları daxil edin.");
     if (mode === "exact" && !points[0].window.trim()) return setPlaceError("Dəqiq vaxt üçün götürülmə vaxtını yazın.");
+    if (points.some((p) => p.phone.trim() && !isAzPhone(p.phone))) return setPlaceError("Telefon nömrəsini +994 50 123 45 67 formatında yazın.");
+    if (quoteError) return setPlaceError(quoteError);
     setPlacing(true);
     setPlaceError("");
-    idempotencyKey.current ||= crypto.randomUUID();
     try {
+      // Inside try: if anything here fails, "finally" still re-enables the button.
+      idempotencyKey.current ||= uuid();
       const order = await apiSend<Order>("POST", "/orders", {
         vehicle, mode, weight, contents: what || null, fragile, oversize, declared_value: declaredValue, payment_method: payment, promo: appliedPromo || undefined,
         extras: quoteInput.extras,
@@ -289,7 +299,7 @@ export function OrderScreen() {
               </div>
               <p className="text-[42px] font-bold text-ink">{azn(price.total)}</p>
               {quoteError && <p role="alert" className="-mt-2 text-sm font-semibold text-brand-500">{quoteError}</p>}
-              <button type="submit" disabled={placing} aria-busy={placing} className={btn("accent", "lg", "w-full whitespace-pre")}>{`Sifariş et · ${azn(price.total)}  →`}</button>
+              <button type="submit" disabled={placing} aria-busy={placing} className={btn("accent", "lg", "w-full whitespace-pre")}>{quoteError ? "Sifariş et  →" : `Sifariş et · ${azn(price.total)}  →`}</button>
               {placeError && <p role="alert" className="-mt-2 text-sm font-semibold text-brand-500">{placeError}</p>}
               <p className="text-xs text-muted">Qiymət ünvan və xidmətlərə görə yenilənir.<br />Nümunə hesablama.</p>
             </div>
