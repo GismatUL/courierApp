@@ -220,7 +220,7 @@ export function OrderMobile(p: OrderMobileProps) {
             <span className="flex-1 text-right text-[28px] font-bold">{azn(p.total)}</span>
           </div>
           {p.quoteError && <p role="alert" className="text-sm font-semibold text-brand-500">{p.quoteError}</p>}
-          <button type="submit" disabled={p.placing} aria-busy={p.placing} className={btn("accent", "lg", "w-full whitespace-pre")}>{`Sifariş et · ${azn(p.total)}  →`}</button>
+          <button type="submit" disabled={p.placing} aria-busy={p.placing} className={btn("accent", "lg", "w-full whitespace-pre")}>{p.quoteError ? "Sifariş et  →" : `Sifariş et · ${azn(p.total)}  →`}</button>
           {p.placeError && <p role="alert" className="text-sm font-semibold text-brand-500">{p.placeError}</p>}
           <p className="text-[11px] text-muted">Təsdiqləməklə <Link href="/terms" className="text-link">xidmət şərtləri</Link> ilə razılaşırsınız.</p>
         </div>

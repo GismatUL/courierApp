@@ -64,6 +64,8 @@ export type QuoteInput = {
 };
 export type Quote = {
   vehicle: string; distance_km: number; total: string; currency: "AZN";
+  /** Weight limit of the tariff that priced it (the zone's, when the address is in a drawn zone). */
+  max_kg?: number;
   lines: { code: string; label: string; amount: string }[];
   promo: { code: string; applied: boolean; message: string | null } | null;
 };

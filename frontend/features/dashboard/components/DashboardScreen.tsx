@@ -17,6 +17,7 @@ import { ProfilePanel } from "@/features/dashboard/components/ProfilePanel";
 import { ApiKeysPanel, InvoicesList, TeamPanel } from "@/features/dashboard/components/BusinessPanels";
 import { WalletPanel, useWallet } from "@/features/dashboard/components/WalletPanel";
 import { draftFromOrder, saveDraft } from "@/features/orders/orderDraft";
+import { refreshMe } from "@/features/auth/useMe";
 
 /* Figma frame "04 · Müştəri kabineti" (2:20239): own app layout, no site header/footer. */
 
@@ -93,6 +94,7 @@ export function DashboardScreen() {
   };
   const logout = async () => {
     await apiPost("/auth/logout", {}, lang).catch(() => {});
+    refreshMe();
     router.replace("/login");
   };
 

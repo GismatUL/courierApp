@@ -11,10 +11,16 @@
                     @foreach ($merchants as $m)<option value="{{ $m->id }}">{{ $m->business_name }}</option>@endforeach
                 </x-admin.select>
             </x-admin.field>
-            <x-admin.field label="Filial (yığma nöqtəsi)" for="p-shop" error="data.merchant_shop_id">
-                <x-admin.select id="p-shop" wire:model="data.merchant_shop_id" placeholder="Seçin" :invalid="$errors->has('data.merchant_shop_id')">
+            <x-admin.field label="Partnyorun filialı (yığma nöqtəsi)" for="p-shop" error="data.merchant_shop_id">
+                <x-admin.select id="p-shop" wire:model="data.merchant_shop_id" :placeholder="$shops->isEmpty() ? '—' : 'Seçin'" :disabled="$shops->isEmpty()" :invalid="$errors->has('data.merchant_shop_id')">
                     @foreach ($shops as $s)<option value="{{ $s->id }}">{{ $s->name }}</option>@endforeach
                 </x-admin.select>
+                @if (! $data['merchant_id'])
+                    <p class="mt-1 text-xs text-muted">Əvvəlcə partnyoru seçin.</p>
+                @elseif ($shops->isEmpty())
+                    <p class="mt-1 text-xs text-muted">Bu partnyorun aktiv filialı yoxdur — paket partnyorun ünvanından götürülür.
+                        @can('merchant_view')<a href="{{ route('admin.merchants.show', $data['merchant_id']) }}" class="text-brand hover:underline">Filial əlavə et ↗</a>@endcan</p>
+                @endif
             </x-admin.field>
             <x-admin.field label="Götürən kuryer" for="p-pickup" error="data.pickupman_id">
                 <x-admin.select id="p-pickup" wire:model="data.pickupman_id" placeholder="Seçin">
