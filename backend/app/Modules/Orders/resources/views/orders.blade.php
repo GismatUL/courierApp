@@ -1,5 +1,6 @@
 <div class="flex flex-col gap-5">
     <x-admin.page-header description="Saytdan verilən sürətli və planlı çatdırılmalar. Sifarişi açıb kuryer təyin edin və statusunu dəyişin.">
+        @can('website_order_create')<x-admin.button href="{{ route('admin.website-orders.create') }}" wire:navigate><x-admin.icon name="plus" class="size-4" /> Yeni sifariş</x-admin.button>@endcan
         @if ($waiting > 0)
             <button type="button" wire:click="$set('status', 'searching')" class="rounded-xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-700">
                 Kuryer gözləyən: {{ $waiting }}

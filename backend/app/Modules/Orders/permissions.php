@@ -4,6 +4,7 @@
 return [
     'website_order' => ['label' => 'Sayt sifarişləri', 'keys' => [
         'website_order_read' => 'Oxumaq',
+        'website_order_create' => 'Telefonla sifariş yaratmaq',
         'website_order_dispatch' => 'Kuryer təyin etmək və status dəyişmək',
         'website_order_cancel' => 'Ləğv etmək',
     ]],

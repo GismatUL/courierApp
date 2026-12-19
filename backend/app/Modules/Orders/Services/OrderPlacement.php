@@ -2,6 +2,7 @@
 
 namespace App\Modules\Orders\Services;
 
+use App\Modules\Access\Models\User;
 use App\Modules\Clients\Models\ClientAccount;
 use App\Modules\Clients\Services\Wallet;
 use App\Modules\Orders\Enums\OrderStatus;
@@ -36,10 +37,11 @@ class OrderPlacement
 
     /**
      * $client is the person placing it; the order belongs to their account (the business for a team member).
+     * $staff: an operator entered it in the admin for the client (a phone order); the first event names them.
      *
      * @return array{0: Order, 1: bool} the order, and whether it was created now
      */
-    public function place(ClientAccount $client, array $input, ?string $idempotencyKey = null): array
+    public function place(ClientAccount $client, array $input, ?string $idempotencyKey = null, ?User $staff = null): array
     {
         $placedBy = $client;
         $client = $client->account();
@@ -53,7 +55,7 @@ class OrderPlacement
         }
 
         try {
-            $order = DB::transaction(fn () => $this->create($client, $placedBy, $input, $idempotencyKey));
+            $order = DB::transaction(fn () => $this->create($client, $placedBy, $input, $idempotencyKey, $staff));
         } catch (UniqueConstraintViolationException $e) {
             // The same request arrived twice at once: the other one created it.
             if ($idempotencyKey !== null && ($existing = $this->existing($client, $idempotencyKey))) {
@@ -68,7 +70,7 @@ class OrderPlacement
         return [$order, true];
     }
 
-    private function create(ClientAccount $client, ClientAccount $placedBy, array $input, ?string $idempotencyKey): Order
+    private function create(ClientAccount $client, ClientAccount $placedBy, array $input, ?string $idempotencyKey, ?User $staff = null): Order
     {
         $quote = $this->quotes->quote($input, $client);
 
@@ -127,7 +129,9 @@ class OrderPlacement
             ]);
         }
 
-        $order->events()->create(['from_status' => null, 'status' => OrderStatus::Searching, 'actor_type' => 'client', 'actor_id' => $placedBy->id]);
+        $order->events()->create(['from_status' => null, 'status' => OrderStatus::Searching] + ($staff
+            ? ['actor_type' => 'staff', 'actor_id' => $staff->id]
+            : ['actor_type' => 'client', 'actor_id' => $placedBy->id]));
 
         if ($quote['promo_code'] !== null) {
             $this->promos->redeem($quote['promo_code'], $client, $order->id, $quote['discount']);
