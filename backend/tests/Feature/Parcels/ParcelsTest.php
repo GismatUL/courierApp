@@ -236,7 +236,7 @@ class ParcelsTest extends TestCase
             ->assertSee('Bu partnyorun aktiv filialı yoxdur')
             ->assertDontSee('Əvvəlcə partnyoru seçin.');
 
-        app(MerchantService::class)->saveShop($this->merchant, null, ['name' => 'Gənclik filialı', 'contact_no' => '994501110001', 'address' => 'Bakı, Gənclik', 'status' => true]);
+        app(MerchantService::class)->saveShop($this->merchant, null, ['name' => 'Gənclik filialı', 'contact_no' => '994501110001', 'address' => 'Bakı, Gənclik', 'latitude' => 40.4006, 'longitude' => 49.8516, 'status' => true]);
 
         Livewire::test(ParcelEditor::class)
             ->set('data.merchant_id', (string) $this->merchant->id)
