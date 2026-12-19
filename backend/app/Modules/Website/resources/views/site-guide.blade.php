@@ -447,7 +447,7 @@
         </ul>
 
         <h3 class="{{ $h3 }}">Müştəri hesabları</h3>
-        <p>{!! $link('admin.client-accounts.index', 'Müştəri hesabları') !!}: saytda qeydiyyatdan keçənlərin siyahısı. Admin hesabı deaktiv edə, biznes hesabını partnyora bağlaya və balansı düzəldə bilər. Balansda müsbət məbləğ artırır, mənfi məbləğ azaldır, səbəb məcburidir. Deaktiv edilən müştəri saytdan avtomatik çıxarılır.</p>
+        <p>{!! $link('admin.client-accounts.index', 'Müştəri hesabları') !!}: saytda qeydiyyatdan keçənlərin siyahısı. «Əlavə et» ilə telefonla sifariş verən müştəriyə hesab açmaq olar (şifrə boş qalsa, müştəri SMS kodu ilə daxil olur). Admin hesabı deaktiv edə, biznes hesabını partnyora bağlaya və balansı düzəldə bilər. Balansda müsbət məbləğ artırır, mənfi məbləğ azaldır, səbəb məcburidir. Deaktiv edilən müştəri saytdan avtomatik çıxarılır.</p>
 
         <h3 class="{{ $h3 }}">Biznes və kuryer müraciətləri</h3>
         <p>{!! $link('admin.business-leads.index', 'Biznes müraciətləri') !!} və {!! $link('admin.courier-applications.index', 'Kuryer müraciətləri') !!} saytdakı formalardan gəlir. Statusu (Yeni, Əlaqə saxlanıldı, Qəbul edildi, İmtina edildi) və daxili qeydi dəyişin. Hər ikisi yalnız admində görünür.</p>
