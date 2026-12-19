@@ -1,5 +1,7 @@
 <div class="flex flex-col gap-5">
-    <x-admin.page-header description="Saytda telefonla qeydiyyatdan keçən fərdi və biznes müştərilər. Deaktiv edilən hesab növbəti sorğuda saytdan çıxarılır." />
+    <x-admin.page-header description="Saytda telefonla qeydiyyatdan keçən fərdi və biznes müştərilər. Deaktiv edilən hesab növbəti sorğuda saytdan çıxarılır.">
+        @if ($this->can('create'))<x-admin.button wire:click="openCreate"><x-admin.icon name="plus" class="size-4" /> Əlavə et</x-admin.button>@endif
+    </x-admin.page-header>
 
     <x-admin.filters>
         <x-admin.field label="Növ" for="f-type" class="w-full sm:w-36">
@@ -86,6 +88,41 @@
 
         <x-slot:footer>{{ $accounts->links() }}</x-slot:footer>
     </x-admin.table>
+
+    @if ($this->can('create'))
+        <x-admin.modal wire:model="showCreate" title="Yeni müştəri hesabı">
+            <form wire:submit="createAccount" class="grid gap-4 sm:grid-cols-2">
+                <x-admin.field label="Növ" for="new-type" error="newType" required>
+                    <x-admin.select id="new-type" wire:model="newType">
+                        @foreach ($types as $t)<option value="{{ $t->value }}">{{ $t->label() }}</option>@endforeach
+                    </x-admin.select>
+                </x-admin.field>
+                <x-admin.field label="Ad / şirkət adı" for="new-name" error="newName" required>
+                    <x-admin.input id="new-name" wire:model="newName" maxlength="100" placeholder="Rəşad Əliyev" :invalid="$errors->has('newName')" />
+                </x-admin.field>
+                <x-admin.field label="Telefon" for="new-phone" error="newPhone" required>
+                    <x-admin.input id="new-phone" type="tel" wire:model="newPhone" placeholder="+994 50 123 45 67" :invalid="$errors->has('newPhone')" />
+                </x-admin.field>
+                <x-admin.field label="Email" for="new-email" error="newEmail">
+                    <x-admin.input id="new-email" type="email" wire:model="newEmail" placeholder="ad@example.com" :invalid="$errors->has('newEmail')" />
+                </x-admin.field>
+                <x-admin.field label="Şifrə" for="new-password" error="newPassword">
+                    <x-admin.input id="new-password" type="password" wire:model="newPassword" autocomplete="new-password" :invalid="$errors->has('newPassword')" />
+                </x-admin.field>
+                <x-admin.field label="Şifrə (təkrar)" for="new-password-confirmation">
+                    <x-admin.input id="new-password-confirmation" type="password" wire:model="newPassword_confirmation" autocomplete="new-password" />
+                </x-admin.field>
+                <p class="text-xs text-muted sm:col-span-2">Şifrə boş qalsa, müştəri saytda SMS kodu ilə daxil olur. Şifrə ən azı 8 simvol, hərf və rəqəm.</p>
+                <label class="flex items-center gap-2 text-sm sm:col-span-2">
+                    <input type="checkbox" wire:model="newStatus" class="size-4 accent-brand"> Aktiv
+                </label>
+                <div class="flex justify-end gap-2 sm:col-span-2">
+                    <x-admin.button variant="secondary" type="button" wire:click="$set('showCreate', false)">İmtina</x-admin.button>
+                    <x-admin.button type="submit" wire:loading.attr="disabled" wire:target="createAccount">Yadda saxla</x-admin.button>
+                </div>
+            </form>
+        </x-admin.modal>
+    @endif
 
     @if ($this->can('wallet'))
         <x-admin.modal wire:model="showWallet" title="Balansa düzəliş">

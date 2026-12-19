@@ -8,6 +8,10 @@ use App\Modules\Clients\Services\Wallet;
 use App\Modules\Merchants\Models\Merchant;
 use App\Shared\Livewire\Concerns\HasAbilities;
 use App\Shared\Livewire\Concerns\Toasts;
+use App\Shared\Support\Phone;
+use Closure;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
@@ -15,7 +19,10 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
-/** Website accounts. Staff can only look them up and (de)activate them; the account holder edits the rest. */
+/**
+ * Website accounts. Staff look them up, (de)activate them and can register one for a client who orders by
+ * phone; the account holder edits the rest.
+ */
 #[Title('Müştəri hesabları')]
 class ClientAccounts extends Component
 {
@@ -45,7 +52,80 @@ class ClientAccounts extends Component
 
     protected function abilities(): array
     {
-        return ['update' => 'client_account_update', 'wallet' => 'client_wallet_update'];
+        return ['create' => 'client_account_create', 'update' => 'client_account_update', 'wallet' => 'client_wallet_update'];
+    }
+
+    public bool $showCreate = false;
+
+    public string $newType = 'individual';
+
+    public string $newName = '';
+
+    public string $newPhone = '';
+
+    public string $newEmail = '';
+
+    public string $newPassword = '';
+
+    public string $newPassword_confirmation = '';
+
+    public bool $newStatus = true;
+
+    public function openCreate(): void
+    {
+        $this->authorizeAction('create');
+        $this->resetCreateForm();
+        $this->showCreate = true;
+    }
+
+    /**
+     * Registers an account for a client (e.g. one who orders by phone). Without a password the client
+     * signs in with an SMS code, exactly like an account created by SMS sign-in on the website.
+     */
+    public function createAccount(): void
+    {
+        $this->authorizeAction('create');
+        $this->newPhone = Phone::normalize($this->newPhone);
+        $this->newEmail = trim($this->newEmail);
+
+        $data = $this->validate([
+            'newType' => ['required', Rule::enum(AccountType::class)],
+            'newName' => ['required', 'string', 'max:100'],
+            'newPhone' => ['required', 'string', 'regex:'.Phone::PATTERN, Rule::unique('client_accounts', 'phone')],
+            'newEmail' => ['nullable', 'email', 'max:255', Rule::unique('client_accounts', 'email')],
+            'newPassword' => [
+                'nullable', 'string', 'confirmed', Password::min(8)->letters()->numbers(),
+                // bcrypt ignores everything after 72 bytes
+                fn (string $attribute, mixed $value, Closure $fail) => strlen((string) $value) > 72 ? $fail(__('Şifrə ən çox 72 bayt ola bilər.')) : null,
+            ],
+            'newStatus' => ['boolean'],
+        ], [
+            'newPhone.regex' => __('Telefon +994XXXXXXXXX formatında olmalıdır.'),
+            'newPhone.unique' => __('Bu nömrə ilə hesab artıq var.'),
+            'newEmail.unique' => __('Bu email ilə hesab artıq var.'),
+        ], [
+            'newType' => 'Növ', 'newName' => 'Ad', 'newPhone' => 'Telefon', 'newEmail' => 'Email', 'newPassword' => 'Şifrə',
+        ]);
+
+        $account = ClientAccount::create([
+            'type' => $data['newType'],
+            'name' => $data['newName'],
+            'phone' => $data['newPhone'],
+            'email' => $data['newEmail'] ?: null,
+            'password' => $data['newPassword'] ?: null,
+            'status' => $data['newStatus'],
+        ]);
+
+        $this->showCreate = false;
+        $this->resetCreateForm();
+        $this->resetPage();
+        $this->toast("Hesab yaradıldı: {$account->phone}.");
+    }
+
+    private function resetCreateForm(): void
+    {
+        $this->reset('newType', 'newName', 'newPhone', 'newEmail', 'newPassword', 'newPassword_confirmation', 'newStatus');
+        $this->resetValidation();
     }
 
     /** A deactivated account is signed out on its next request (ValidateClientSession). */
