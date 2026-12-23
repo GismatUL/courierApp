@@ -43,7 +43,7 @@
             <h2 class="font-semibold">Xəritədə sahə</h2>
             <p class="text-xs text-muted">
                 @if ($canEdit)
-                    «Nöqtələrlə çək» düyməsini basın, xəritəyə nöqtələr qoyun və onları birləşdirin. Soldakı alətlərlə də poliqon və ya düzbucaqlı çəkmək, nöqtələri sürüşdürmək, «kəs» aləti ilə hissə çıxarmaq olar. Bir zona bir neçə sahədən ibarət ola bilər. Qırıq xətlər digər zonalardır. Dəyişiklik «Yadda saxla» ilə qeyd olunur.
+                    Zonanın sərhədini çəkin və ya düzəldin. Bir zona bir neçə sahədən ibarət ola bilər. Qırıq xətlər digər zonalardır. Dəyişiklik «Yadda saxla» ilə qeyd olunur.
                 @else
                     Zonanın sahəsi. Qırıq xətlər digər zonalardır.
                 @endif
@@ -55,24 +55,51 @@
              x-data="kuryerZoneMap({ area: @js($area), others: @js($others), color: @js($color), editable: @js($canEdit) })"
              x-on:zone-area-saved.window="load($event.detail.area)">
             @if ($canEdit)
-                <div class="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3 text-sm">
-                    <x-admin.button size="sm" x-show="! pinning" @click="startPins()"><x-admin.icon name="plus" class="size-4" /> Nöqtələrlə çək</x-admin.button>
-                    <x-admin.button size="sm" x-show="pinning" x-cloak x-bind:disabled="pinCount < 3" @click="connectPins()">Hamısını birləşdir</x-admin.button>
-                    <x-admin.button variant="secondary" size="sm" x-show="pinning" x-cloak x-bind:disabled="! pinCount" @click="undoPin()">Son nöqtəni sil</x-admin.button>
-                    <x-admin.button variant="ghost" size="sm" x-show="pinning" x-cloak @click="stopPins()">Ləğv et</x-admin.button>
-                    <p x-show="pinning" x-cloak class="text-xs text-muted" aria-live="polite">
-                        <span x-show="pinCount < 3">Xəritəyə klikləyib ən azı 3 nöqtə qoyun. Nöqtəni sürüşdürüb yerini dəyişə bilərsiniz.</span>
-                        <span x-show="pinCount >= 3 && linkedCount < 3">Nöqtələri növbə ilə klikləyib birləşdirin və ya «Hamısını birləşdir» basın.</span>
-                        <span x-show="linkedCount >= 3">Sahəni bağlamaq üçün birinci birləşdirdiyiniz nöqtəyə yenidən klikləyin.</span>
-                    </p>
-                    <p x-show="pinError" x-cloak x-text="pinError" role="alert" class="w-full text-xs font-medium text-brand"></p>
+                @php($tools = [
+                    'pins' => ['map-pin', 'Nöqtələrlə çək'],
+                    'rect' => ['square', 'Düzbucaqlı'],
+                    'edit' => ['pencil', 'Redaktə'],
+                    'move' => ['move', 'Yerini dəyiş'],
+                    'cut' => ['scissors', 'Kəs'],
+                    'remove' => ['trash-2', 'Sahəni sil'],
+                ])
+                <div class="flex flex-col gap-2.5 border-b border-line px-4 py-3 text-sm">
+                    <div class="flex flex-wrap items-center gap-2" role="toolbar" aria-label="Xəritə alətləri">
+                        @foreach ($tools as $mode => [$icon, $label])
+                            <button type="button" @click="setMode('{{ $mode }}')"
+                                    @if (! in_array($mode, ['pins', 'rect'])) x-bind:disabled="! areaCount" @endif
+                                    x-bind:aria-pressed="mode === '{{ $mode }}'"
+                                    x-bind:class="mode === '{{ $mode }}' ? 'border-brand bg-brand text-white' : 'border-line bg-white text-ink hover:bg-surface'"
+                                    class="inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+                                <x-admin.icon :name="$icon" class="size-4" /> {{ $label }}
+                            </button>
+                        @endforeach
+                        <span class="mx-1 h-5 w-px bg-line" aria-hidden="true"></span>
+                        <x-admin.button variant="ghost" size="sm" title="Geri al (Ctrl+Z)" x-bind:disabled="! canUndo" @click="undo()"><x-admin.icon name="undo-2" class="size-4" /> Geri al</x-admin.button>
+                        <x-admin.button variant="ghost" size="sm" title="Təkrarla (Ctrl+Y)" x-bind:disabled="! canRedo" @click="redo()"><x-admin.icon name="redo-2" class="size-4" /> Təkrarla</x-admin.button>
+                        <span x-show="dirty" x-cloak class="ml-auto text-xs font-medium text-brand">Yadda saxlanılmayıb</span>
+                    </div>
+                    <div class="flex min-h-8 flex-wrap items-center gap-2">
+                        <x-admin.button size="sm" x-show="mode === 'pins' && pinCount >= 3" x-cloak @click="connectPins()">Hamısını birləşdir</x-admin.button>
+                        <p class="text-xs text-muted" aria-live="polite">
+                            <span x-show="mode === 'pins' && pinCount < 3" x-cloak>Xəritəyə klikləyib ən azı 3 nöqtə qoyun. Nöqtəni sürüşdürmək, «×» ilə silmək olar.</span>
+                            <span x-show="mode === 'pins' && pinCount >= 3 && linkedCount < 3" x-cloak>Nöqtələri növbə ilə klikləyib birləşdirin və ya hamısını birdən birləşdirin.</span>
+                            <span x-show="mode === 'pins' && linkedCount >= 3" x-cloak>Sahəni bağlamaq üçün birinci birləşdirdiyiniz nöqtəyə yenidən klikləyin.</span>
+                            <span x-show="mode === 'rect'" x-cloak>İki əks künc göstərin.</span>
+                            <span x-show="mode === 'edit'" x-cloak>Nöqtəni sürüşdürün. Silmək üçün üstünə klikləyin. Yeni nöqtə üçün xəttin ortasındakı işarəni çəkin.</span>
+                            <span x-show="mode === 'move'" x-cloak>Sahəni bütövlükdə sürüşdürün.</span>
+                            <span x-show="mode === 'cut'" x-cloak>Çıxarılacaq hissənin sərhədini nöqtə-nöqtə çəkin və birinci nöqtəyə qayıdın.</span>
+                            <span x-show="mode === 'remove'" x-cloak>Silmək istədiyiniz sahəyə klikləyin.</span>
+                        </p>
+                    </div>
+                    <p x-show="pinError" x-cloak x-text="pinError" role="alert" class="text-xs font-medium text-brand"></p>
                 </div>
             @endif
             <div x-ref="map" class="relative z-0 h-[560px] w-full" role="application" aria-label="Zonanın xəritəsi"></div>
             @if ($canEdit)
                 <div class="flex flex-col gap-3 border-t border-line px-4 py-3 text-sm">
                     <div class="flex flex-wrap items-center gap-2">
-                        <x-admin.button variant="secondary" size="sm" type="button" @click="clearAll()">Sahəni təmizlə</x-admin.button>
+                        <x-admin.button variant="secondary" size="sm" type="button" x-bind:disabled="! areaCount && ! pinCount" @click="clearAll()">Hamısını təmizlə</x-admin.button>
                     </div>
                     <details>
                         <summary class="cursor-pointer font-medium">GeoJSON idxal et (məs. OpenStreetMap-dan rayon sərhədi)</summary>
