@@ -161,6 +161,7 @@
 
         <h3 class="{{ $h3 }}">Xəritədə ərazini çəkmək</h3>
         <ul class="{{ $ul }}">
+            <li><b>Nöqtələrlə çək</b>: xəritəyə nöqtələr qoyun, lazım olsa sürüşdürün, sonra onları növbə ilə klikləyib birləşdirin və birinci nöqtəyə qayıdın. <b>Hamısını birləşdir</b> nöqtələri qoyulduğu ardıcıllıqla birləşdirir.</li>
             <li><b>Çoxbucaqlı</b>: sərhəd boyu nöqtə-nöqtə basın, sonda ilk nöqtəyə qayıdın.</li>
             <li><b>Düzbucaqlı</b>: iki künc göstərin.</li>
             <li><b>Redaktə</b>: nöqtələri sürüşdürərək sərhədi düzəldin.</li>
