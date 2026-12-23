@@ -112,17 +112,48 @@ class PricingZonesTest extends TestCase
         $this->assertSame(number_format(5 + round($billable * 1, 2), 2, '.', ''), $quote['total']);
     }
 
-    public function test_the_highest_level_zone_among_the_stops_prices_the_route(): void
+    public function test_a_route_between_zones_is_priced_by_the_more_expensive_one_whatever_its_level(): void
+    {
+        $far = $this->box(49.55, 40.55, 49.75, 40.65);
+        $near = $this->box(49.70, 40.30, 50.10, 40.50);
+        $km = $this->km(self::FOUNTAIN, self::SUMGAIT);
+        $from = $this->stop('Fəvvarələr meydanı', self::FOUNTAIN);
+        $to = $this->stop('Sumqayıt', self::SUMGAIT);
+
+        // The dearer zone has the lower level.
+        $this->zone('Ucuz', 9, $near, ['car' => [3, 0, 0.5], 'moto' => [6, 0, 1]]);
+        $this->zone('Baha', 1, $far, ['car' => [5, 0, 0.8], 'moto' => [2, 0, 1]]);
+
+        foreach ([[$from, $to], [$to, $from]] as $stops) {
+            $quote = $this->postQuote('car', ...$stops)->assertOk()->json('data');
+            $this->assertSame('Baha', $quote['zone']['name']);
+            $this->assertSame(number_format(5 + round($km * 0.8, 2), 2, '.', ''), $quote['total']);
+        }
+
+        // Compared per vehicle: for a moto the other zone is dearer.
+        $this->assertSame('Ucuz', $this->postQuote('moto', $from, $to)->assertOk()->json('data.zone.name'));
+    }
+
+    public function test_the_whole_route_is_compared_not_only_the_base_and_a_tie_goes_to_the_higher_level(): void
+    {
+        $from = $this->stop('Fəvvarələr meydanı', self::FOUNTAIN);
+        $to = $this->stop('Sumqayıt', self::SUMGAIT);
+        // Over this distance (more than 25 km) the higher rate outweighs the higher base.
+        $this->zone('Yüksək başlanğıc', 2, $this->box(49.70, 40.30, 50.10, 40.50), ['car' => [9, 10, 0.1], 'moto' => [4, 0, 1]]);
+        $this->zone('Yüksək km', 1, $this->box(49.55, 40.55, 49.75, 40.65), ['car' => [5, 0, 1], 'moto' => [4, 0, 1]]);
+
+        $this->assertSame('Yüksək km', $this->postQuote('car', $from, $to)->assertOk()->json('data.zone.name'));
+        $this->assertSame('Yüksək başlanğıc', $this->postQuote('moto', $from, $to)->assertOk()->json('data.zone.name'));
+    }
+
+    public function test_a_vehicle_must_be_offered_in_every_zone_of_the_route(): void
     {
         $this->baku();
-        $this->sumgait();
-        $km = $this->km(self::FOUNTAIN, self::SUMGAIT);
+        $this->sumgait(); // no moto
 
-        $quote = $this->postQuote('car', $this->stop('Fəvvarələr meydanı', self::FOUNTAIN), $this->stop('Sumqayıt', self::SUMGAIT))
-            ->assertOk()->json('data');
-
-        $this->assertSame('Sumqayıt', $quote['zone']['name']);
-        $this->assertSame(number_format(9 + round(max(0, $km - 10) * 0.5, 2), 2, '.', ''), $quote['total']);
+        $this->postQuote('moto', $this->stop('Fəvvarələr meydanı', self::FOUNTAIN), $this->stop('Sumqayıt', self::SUMGAIT))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['vehicle' => 'Moto bu zonada (Sumqayıt) mövcud deyil.']);
     }
 
     public function test_a_stop_outside_every_zone_is_not_served(): void

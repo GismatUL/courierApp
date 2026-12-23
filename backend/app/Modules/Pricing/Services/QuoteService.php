@@ -35,15 +35,16 @@ class QuoteService
      */
     public function quote(array $input, ?ClientAccount $client = null): array
     {
-        [$tariff, $zone, $points] = $this->tariffAndPoints($input['vehicle'], $input['stops']);
+        [$candidates, $points] = $this->tariffsAndPoints($input['vehicle'], $input['stops']);
         $weight = (float) $input['weight'];
+        $km = $this->distance->kilometres($points);
+        $dropOffs = count($input['stops']) - 1;
+        [$tariff, $zone] = $this->mostExpensive($candidates, $km, $dropOffs, $weight);
 
         if ($weight > (float) $tariff->max_kg) {
             throw ValidationException::withMessages(['weight' => __(':vehicle üçün maksimum çəki :max kq-dır.', ['vehicle' => $tariff->vehicle->label(), 'max' => $this->num((float) $tariff->max_kg, 0)])]);
         }
 
-        $km = $this->distance->kilometres($points);
-        $dropOffs = count($input['stops']) - 1;
         $extras = $input['extras'] ?? [];
         $prices = PriceExtra::query()->where('status', true)->pluck('price', 'code')->map(fn ($p) => (float) $p);
 
@@ -131,13 +132,13 @@ class QuoteService
     }
 
     /**
-     * The tariff that prices the route. While no price zone is drawn, the vehicle tariff (no map lookup needed).
-     * Otherwise every stop must lie in an active zone, and the highest-level zone among the stops sets the tariff.
+     * The tariffs that may price the route. While no price zone is drawn, only the vehicle tariff (no map lookup needed).
+     * Otherwise every stop must lie in an active zone that offers the vehicle: one tariff per zone, highest level first.
      *
      * @param  list<array{address: string, place_id?: ?string}>  $stops
-     * @return array{0: VehicleTariff|ZoneVehicleTariff, 1: ?PricingZone, 2: list<RoutePoint>}
+     * @return array{0: non-empty-list<array{0: VehicleTariff|ZoneVehicleTariff, 1: ?PricingZone}>, 1: list<RoutePoint>}
      */
-    private function tariffAndPoints(string $vehicle, array $stops): array
+    private function tariffsAndPoints(string $vehicle, array $stops): array
     {
         if (! $this->zones->enabled()) {
             $tariff = VehicleTariff::query()->where('vehicle', $vehicle)->where('status', true)->first();
@@ -146,11 +147,11 @@ class QuoteService
                 throw ValidationException::withMessages(['vehicle' => __('Bu nəqliyyat növü hazırda mövcud deyil.')]);
             }
 
-            return [$tariff, null, $this->points->resolve($stops)];
+            return [[[$tariff, null]], $this->points->resolve($stops)];
         }
 
         $points = $this->points->resolve($stops);
-        $zone = null;
+        $zones = [];
 
         foreach ($points as $i => $point) {
             if (! $point->located()) {
@@ -163,20 +164,51 @@ class QuoteService
                 throw ValidationException::withMessages(["stops.{$i}.address" => __('Bu ünvana hələ çatdırılma xidməti göstərilmir.')]);
             }
 
-            if ($zone === null || $found->level > $zone->level) {
-                $zone = $found;
+            $zones[$found->id] = $found;
+        }
+
+        usort($zones, fn (PricingZone $a, PricingZone $b) => $b->level <=> $a->level);
+
+        $candidates = array_map(function (PricingZone $zone) use ($vehicle) {
+            $tariff = $zone->tariffs()->where('vehicle', $vehicle)->where('status', true)->first();
+
+            if ($tariff === null) {
+                throw ValidationException::withMessages(['vehicle' => __(':vehicle bu zonada (:zone) mövcud deyil.', [
+                    'vehicle' => Vehicle::from($vehicle)->label(), 'zone' => $zone->name,
+                ])]);
+            }
+
+            return [$tariff, $zone];
+        }, $zones);
+
+        return [$candidates, $points];
+    }
+
+    /**
+     * A route through several zones is priced by the zone where this very route costs the most (base, distance,
+     * extra stops and weight), whichever way it goes. When they cost the same, the first one: the highest level.
+     *
+     * @param  non-empty-list<array{0: VehicleTariff|ZoneVehicleTariff, 1: ?PricingZone}>  $candidates
+     * @return array{0: VehicleTariff|ZoneVehicleTariff, 1: ?PricingZone}
+     */
+    private function mostExpensive(array $candidates, float $km, int $dropOffs, float $weight): array
+    {
+        $cost = fn (VehicleTariff|ZoneVehicleTariff $t) => round(
+            (float) $t->base
+            + max(0, $km - (float) ($t->included_km ?? 0)) * (float) $t->per_km
+            + max(0, $dropOffs - 1) * (float) $t->per_stop
+            + max(0, $weight - (float) $t->free_kg) * (float) $t->per_kg,
+            2,
+        );
+        $best = $candidates[0];
+
+        foreach ($candidates as $candidate) {
+            if ($cost($candidate[0]) > $cost($best[0])) {
+                $best = $candidate;
             }
         }
 
-        $tariff = $zone->tariffs()->where('vehicle', $vehicle)->where('status', true)->first();
-
-        if ($tariff === null) {
-            throw ValidationException::withMessages(['vehicle' => __(':vehicle bu zonada (:zone) mövcud deyil.', [
-                'vehicle' => Vehicle::from($vehicle)->label(), 'zone' => $zone->name,
-            ])]);
-        }
-
-        return [$tariff, $zone, $points];
+        return $best;
     }
 
     /** @return array{0: ?PromoCode, 1: ?array{code: string, applied: bool, message: ?string}, 2: float} */
