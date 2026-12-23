@@ -1,0 +1,39 @@
+name: Road routing
+
+# Starts the production routing service (OSRM) exactly as the server does, with its memory limit, and asks it for a
+# route in Baku. Only when its setup changes, because it downloads the map of Azerbaijan.
+
+on:
+  pull_request:
+    paths:
+      - "backend/docker/production/compose.yaml"
+      - ".github/workflows/routing.yml"
+  workflow_dispatch:
+
+jobs:
+  osrm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DC: docker compose -p kuryer-api -f backend/docker/production/compose.yaml --profile routing
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start
+        run: $DC up -d --no-deps osrm-data osrm
+
+      - name: Ask for a route
+        run: |
+          url="http://osrm:5000/route/v1/driving/49.87986,40.38484;49.85656,40.37913?overview=simplified&geometries=geojson"
+          for i in $(seq 1 60); do
+            answer="$(docker run --rm --network kuryer-api_default alpine:3.22 wget -qO- "$url" 2>/dev/null || true)"
+            if [ -n "$answer" ]; then break; fi
+            sleep 10
+          done
+          echo "$answer" | jq -e '.code == "Ok" and (.routes[0].geometry.coordinates | length) > 2'
+          echo "$answer" | jq -c '{km: (.routes[0].distance / 1000), points: (.routes[0].geometry.coordinates | length)}'
+          docker stats --no-stream
+
+      - name: Logs
+        if: always()
+        run: $DC logs --tail=60 osrm osrm-data
