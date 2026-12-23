@@ -1,6 +1,6 @@
 import type { Order } from "@/lib/api/types";
 
-/** sessionStorage key of an order form waiting to be restored on /order (sign-in round trip, "Təkrarla"). */
+/** sessionStorage key of an order form waiting to be restored on /order (sign-in round trip, "Təkrarla", the price calculator). */
 export const DRAFT_KEY = "order-draft";
 
 /** placeId: id of the chosen address suggestion; cleared when the address is typed. */
@@ -30,6 +30,22 @@ export function takeDraft(): OrderDraft | null {
   } catch {
     return null;
   }
+}
+
+export function clearDraft(): void {
+  try {
+    sessionStorage.removeItem(DRAFT_KEY);
+  } catch {}
+}
+
+/** The price calculator's route and vehicle as a new form, with the options the calculator prices (1 kg, fast, no paid extras) so the price stays the same. */
+export function draftFromCalculator(vehicle: OrderDraft["vehicle"], stops: Pick<Point, "address" | "placeId">[]): OrderDraft {
+  return {
+    vehicle, mode: "fast", weight: 1, what: "", declared: "",
+    points: stops.map((s) => ({ ...emptyPoint(), ...s })),
+    extras: { doorToDoor: false, loaders: 0, thermalBag: false, sms: true },
+    payment: "cash", promo: "", appliedPromo: "",
+  };
 }
 
 /** A past order as a new form: same route, contacts, parcel and extras; time windows and the promo code are not copied. */

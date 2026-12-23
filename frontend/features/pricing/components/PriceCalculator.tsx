@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, type FocusEvent } from "react";
+import { useEffect, useRef, useState, type FocusEvent } from "react";
 import { Bike, Car, Footprints, Truck } from "lucide-react";
 import Link from "next/link";
 import clsx from "clsx";
@@ -10,6 +10,7 @@ import { VEHICLES, type Vehicle } from "@/features/pricing/vehicles";
 import { amount, useQuote, useTariffs, vehicleOptions } from "@/features/pricing/quote";
 import { useI18n } from "@/lib/i18n";
 import { AddressInput } from "@/features/addresses/components/AddressInput";
+import { clearDraft, draftFromCalculator, saveDraft } from "@/features/orders/orderDraft";
 
 export const vehicleIcon = { foot: Footprints, moto: Bike, car: Car, truck: Truck };
 
@@ -43,6 +44,18 @@ export function PriceCalculator() {
   const ready = isSet(from, editing === "from") && isSet(to, editing === "to");
   const { quote, error, loading } = useQuote(ready ? { vehicle, mode: "fast", weight: 1, stops: [toStop(from), toStop(to)] } : null, lang);
   const failed = ready && !loading && Boolean(error);
+
+  // Every "Sifariş et" link on the page opens /order with what is filled in here. Untouched fields leave a waiting draft alone.
+  const drafted = useRef(false);
+  useEffect(() => {
+    if (from.address.trim() || to.address.trim()) {
+      saveDraft(draftFromCalculator(vehicle, [from, to]));
+      drafted.current = true;
+    } else if (drafted.current) {
+      clearDraft();
+      drafted.current = false;
+    }
+  }, [from, to, vehicle]);
 
   return (
     <form onSubmit={(e) => e.preventDefault()} className="flex flex-col gap-4 rounded-[20px] bg-card p-5 lg:gap-6 lg:rounded-3xl lg:p-8 lg:shadow-[0px_12px_40px_rgba(89,26,31,0.06)]">
