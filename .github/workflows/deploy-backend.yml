@@ -89,13 +89,16 @@ jobs:
 
           scp -P "$PORT" backend.tgz "$SSH_USER@$SSH_HOST:/tmp/kuryer-api-$RELEASE.tgz"
 
+          set -o pipefail
+          {
           ssh -p "$PORT" "$SSH_USER@$SSH_HOST" "RELEASE=$RELEASE bash -s" <<'REMOTE'
           set -euo pipefail
           BASE=/var/www/kuryer-api
           NEW="$BASE/releases/$RELEASE"
           PREV="$(readlink -f "$BASE/current" 2>/dev/null || true)"
           dc() { docker compose -p kuryer-api --env-file "$BASE/shared/.env" -f "$BASE/current/docker/production/compose.yaml" "$@"; }
-          artisan() { dc exec -T -u www-data app php artisan "$@"; }
+          # </dev/null: this script is read from stdin, and exec would swallow the rest of it.
+          artisan() { dc exec -T -u www-data app php artisan "$@" </dev/null; }
 
           mkdir -p "$NEW"
           tar -xzf "/tmp/kuryer-api-$RELEASE.tgz" -C "$NEW"
@@ -159,3 +162,6 @@ jobs:
           docker image prune -f >/dev/null || true
           echo "Deployed backend $RELEASE"
           REMOTE
+          } | tee deploy.log
+          # The last line proves that the whole script ran on the server.
+          grep -q "^Deployed backend $RELEASE" deploy.log
