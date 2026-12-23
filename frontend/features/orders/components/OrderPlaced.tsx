@@ -7,7 +7,11 @@ import { azn } from "@/lib/format";
 import { amount } from "@/features/pricing/quote";
 
 /** Confirmation after the order is placed; an unpaid card order offers the checkout first. */
-export function OrderPlaced({ order: placed, error: placeError, onPay }: { order: Order; error: string; onPay: () => void }) {
+export function OrderPlaced({ order: placed, error: placeError, account, onPay }: {
+  order: Order; error: string; onPay: () => void;
+  /** Ordered without signing in: the confirmed number, and whether an account was opened for it. */
+  account?: { phone: string; created: boolean } | null;
+}) {
   return (
     <Container className="py-20">
       <div className="mx-auto max-w-lg rounded-3xl bg-card p-8 text-center">
@@ -18,6 +22,7 @@ export function OrderPlaced({ order: placed, error: placeError, onPay }: { order
           {placed.can_pay ? "Kartla ödənişdən sonra kuryer təyin ediləcək." : `${placed.status.label}. İzləmə linkini alıcıya da göndərə bilərsiniz.`}
           {placed.payment_status === "paid" && " Məbləğ balansdan çıxıldı."}
         </p>
+        {account?.created && <p className="mt-1 text-muted"><b className="whitespace-nowrap text-ink">{account.phone}</b> nömrəsi üçün hesabınız yaradıldı.</p>}
         {placeError && <p role="alert" className="mt-2 text-sm font-semibold text-brand-500">{placeError}</p>}
         {placed.can_pay && (
           <button type="button" onClick={onPay} className={btn("accent", "lg", "mt-6 w-full")}>

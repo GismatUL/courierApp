@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
@@ -8,7 +8,8 @@ import { BoxField } from "@/components/ui/BoxField";
 import { btn } from "@/components/ui/Button";
 import { PhoneInput } from "@/components/ui/PhoneInput";
 import { isAzPhone } from "@/lib/phone";
-import { afterLogin, saveSmsFlow } from "@/features/auth/session";
+import { afterLogin, saveSmsFlow, takeOrderNotice, type OrderNotice } from "@/features/auth/session";
+import { OrderNoticeCard } from "@/features/auth/components/OrderNoticeCard";
 import { apiPost, errorText } from "@/lib/api/client";
 import type { AccountType } from "@/lib/api/types";
 import { useI18n } from "@/lib/i18n";
@@ -32,6 +33,14 @@ export function LoginScreen() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  const [notice, setNotice] = useState<OrderNotice | null>(null);
+  useEffect(() => {
+    const n = takeOrderNotice();
+    if (!n) return;
+    setNotice(n);
+    setPhone(n.phone);
+  }, []);
 
   const run = async (action: () => Promise<void>) => {
     setError("");
@@ -58,6 +67,7 @@ export function LoginScreen() {
 
   return (
     <AuthLayout>
+      {notice && <OrderNoticeCard notice={notice} />}
       <form
         className="contents"
         onSubmit={(e) => {

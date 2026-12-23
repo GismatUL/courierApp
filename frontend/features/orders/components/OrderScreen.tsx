@@ -11,19 +11,23 @@ import { btn } from "@/components/ui/Button";
 import { azn, num } from "@/lib/format";
 import { VEHICLES, type Vehicle } from "@/features/pricing/vehicles";
 import { amount, extraTag, insuredUpTo, maxKgOf, useQuote, useTariffs, vehicleOptions } from "@/features/pricing/quote";
-import { ApiError, apiSend, errorText } from "@/lib/api/client";
+import { ApiError, apiPost, apiSend, apiSendFull, errorText } from "@/lib/api/client";
 import { isAzPhone } from "@/lib/phone";
 import { uuid } from "@/lib/uuid";
 import { payOrder } from "@/features/payments/api";
 import type { Order } from "@/lib/api/types";
 import { useI18n } from "@/lib/i18n";
-import { emptyPoint, saveDraft, takeDraft, type Point } from "@/features/orders/orderDraft";
+import { clearDraft, emptyPoint, saveDraft, takeDraft, type Point } from "@/features/orders/orderDraft";
 import { input, SAMPLE } from "@/features/orders/orderForm";
 import { useRoute } from "@/features/orders/useRoute";
 import { RouteMap } from "@/features/orders/components/RouteMap";
 import { PointCard } from "@/features/orders/components/PointCard";
 import { StepCard } from "@/features/orders/components/StepCard";
 import { OrderPlaced } from "@/features/orders/components/OrderPlaced";
+import { OrdererField } from "@/features/orders/components/OrdererField";
+import { OrderVerify } from "@/features/orders/components/OrderVerify";
+import { saveOrderNotice } from "@/features/auth/session";
+import { refreshMe, useMe } from "@/features/auth/useMe";
 import { ParcelStep } from "@/features/orders/components/ParcelStep";
 import { MODES, MODE_HINT, modeBadge, type Mode } from "@/features/orders/orderOptions";
 
@@ -56,6 +60,13 @@ export function OrderScreen() {
   const [placing, setPlacing] = useState(false);
   const [placeError, setPlaceError] = useState("");
   const router = useRouter();
+  // Who orders: the signed-in account, or a number confirmed by SMS on submit (a new number gets an account).
+  const me = useMe();
+  const [phone, setPhone] = useState("");
+  const [verifying, setVerifying] = useState(false);
+  const codeSent = useRef<{ phone: string; at: number; resendAfter: number } | null>(null);
+  // Set once the code is accepted, until the order is placed (a refused order can be corrected without a new code).
+  const confirmed = useRef<{ phone: string; created: boolean } | null>(null);
   // One key per filled-in form: a double click or a retry after a lost response does not create a second order.
   const idempotencyKey = useRef("");
 
@@ -64,7 +75,7 @@ export function OrderScreen() {
     const draft = takeDraft();
     if (!draft) return;
     setVehicle(draft.vehicle); setMode(draft.mode); setPoints(draft.points); setWeight(draft.weight); setWhat(draft.what);
-    setDeclared(draft.declared); setFragile(!!draft.fragile); setOversize(!!draft.oversize); setExtras(draft.extras); setPayment(draft.payment); setPromo(draft.promo); setAppliedPromo(draft.appliedPromo);
+    setDeclared(draft.declared); setFragile(!!draft.fragile); setOversize(!!draft.oversize); setExtras(draft.extras); setPayment(draft.payment); setPromo(draft.promo); setAppliedPromo(draft.appliedPromo); setPhone(draft.phone ?? "");
   }, []);
 
   // Priced by the API; until addresses are typed the design's sample route is quoted.
@@ -102,46 +113,101 @@ export function OrderScreen() {
   const from = points[0].address.split(",")[0] || SAMPLE[0].short;
   const to = points[points.length - 1].address.split(",")[0] || SAMPLE[1].short;
 
+  /** What stops the order before anything is sent, so that no SMS goes out for a form that would be refused. */
+  const problem = (): string => {
+    if (!me && !confirmed.current && !isAzPhone(phone)) return "Sifarişçinin telefon nömrəsini yazın: +994 50 123 45 67";
+    if (points.some((p) => !p.address.trim())) return "Bütün ünvanları daxil edin.";
+    if (mode === "exact" && !points[0].window.trim()) return "Dəqiq vaxt üçün götürülmə vaxtını yazın.";
+    if (points.some((p) => p.phone.trim() && !isAzPhone(p.phone))) return "Telefon nömrəsini +994 50 123 45 67 formatında yazın.";
+    if (points.slice(1).some((p) => !p.phone.trim())) return "Alıcının telefon nömrəsini yazın (çatdırılma nöqtəsi).";
+    if (!me && !confirmed.current && payment === "balance") return "Balansla ödəmək üçün əvvəlcə hesabınıza daxil olun və ya başqa ödəniş üsulu seçin.";
+    return quoteError;
+  };
+
+  const sendOrder = async () => {
+    idempotencyKey.current ||= uuid();
+    const order = await apiSend<Order>("POST", "/orders", {
+      vehicle, mode, weight, contents: what || null, fragile, oversize, declared_value: declaredValue, payment_method: payment, promo: appliedPromo || undefined,
+      extras: quoteInput.extras,
+      stops: points.map((p) => ({
+        address: p.address.trim(), place_id: p.placeId, time_window: p.window || null, contact_name: p.name || null, contact_phone: p.phone || null,
+        entrance: p.entry || null, note: p.notes || null, cash_amount: p.cash ? parseFloat(p.cashAmount.replace(",", ".")) || 0 : 0,
+        contactless: !!p.contactless && !p.cash,
+      })),
+    }, lang, { "Idempotency-Key": idempotencyKey.current });
+    clearDraft();
+    // Card: straight on to the checkout; if that fails, the confirmation offers "Ödə" again.
+    if (order.can_pay) {
+      setPlaced(order);
+      await payOrder(order.tracking_id, lang).catch((e) => setPlaceError(errorText(e, lang)));
+    } else if (confirmed.current) {
+      // Ordered without signing in: the login page tells about the order and the account.
+      saveOrderNotice({ trackingId: order.tracking_id, ...confirmed.current });
+      router.push("/login");
+    } else setPlaced(order);
+  };
+
+  const sendCode = async () => {
+    const sent = await apiPost<{ resend_after: number }>("/auth/otp", { phone }, lang);
+    codeSent.current = { phone, at: Date.now(), resendAfter: sent.resend_after };
+    return sent.resend_after;
+  };
+
+  /** Opens the SMS step. Back and forth with the same number does not send another code (the API allows one per 45 s). */
+  const askForCode = async () => {
+    const last = codeSent.current;
+    if (!last || last.phone !== phone || Date.now() - last.at > 4 * 60_000) await sendCode();
+    // A reload during this step brings the form back filled in.
+    saveDraft({ vehicle, mode, points, weight, what, declared, fragile, oversize, extras, payment, promo, appliedPromo, phone });
+    setVerifying(true);
+    window.scrollTo(0, 0);
+  };
+
   const placeOrder = async () => {
-    if (points.some((p) => !p.address.trim())) return setPlaceError("Bütün ünvanları daxil edin.");
-    if (mode === "exact" && !points[0].window.trim()) return setPlaceError("Dəqiq vaxt üçün götürülmə vaxtını yazın.");
-    if (points.some((p) => p.phone.trim() && !isAzPhone(p.phone))) return setPlaceError("Telefon nömrəsini +994 50 123 45 67 formatında yazın.");
-    if (quoteError) return setPlaceError(quoteError);
+    const stop = problem();
+    if (stop) return setPlaceError(stop);
     setPlacing(true);
     setPlaceError("");
     try {
-      // Inside try: if anything here fails, "finally" still re-enables the button.
-      idempotencyKey.current ||= uuid();
-      const order = await apiSend<Order>("POST", "/orders", {
-        vehicle, mode, weight, contents: what || null, fragile, oversize, declared_value: declaredValue, payment_method: payment, promo: appliedPromo || undefined,
-        extras: quoteInput.extras,
-        stops: points.map((p) => ({
-          address: p.address.trim(), place_id: p.placeId, time_window: p.window || null, contact_name: p.name || null, contact_phone: p.phone || null,
-          entrance: p.entry || null, note: p.notes || null, cash_amount: p.cash ? parseFloat(p.cashAmount.replace(",", ".")) || 0 : 0,
-          contactless: !!p.contactless && !p.cash,
-        })),
-      }, lang, { "Idempotency-Key": idempotencyKey.current });
-      setPlaced(order);
-      // Card: straight on to the checkout; if that fails, the confirmation offers "Ödə" again.
-      if (order.can_pay) await payOrder(order.tracking_id, lang).catch((e) => setPlaceError(errorText(e, lang)));
+      if (me || confirmed.current) await sendOrder();
+      else await askForCode();
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) {
-        // Sign in first; the form is kept in this tab and restored on return.
-        saveDraft({ vehicle, mode, points, weight, what, declared, fragile, oversize, extras, payment, promo, appliedPromo });
-        try {
-          sessionStorage.setItem("after-login", "/order");
-        } catch {}
-        router.push("/login");
-        return;
-      }
-      setPlaceError(errorText(e, lang));
+        // The session ended meanwhile: the number is asked for again.
+        confirmed.current = null;
+        refreshMe();
+        setPlaceError("Sessiyanız bitib. Telefon nömrənizi yazıb yenidən cəhd edin.");
+      } else setPlaceError(errorText(e, lang));
     } finally {
       setPlacing(false);
     }
   };
 
+  /** The code signs the visitor in (and opens an account for a new number), then the order is placed. */
+  const confirmCode = async (code: string) => {
+    const answer = await apiSendFull<{ meta: { created: boolean } }>("POST", "/auth/otp/verify", { phone, code }, lang);
+    confirmed.current = { phone, created: answer.meta.created };
+    codeSent.current = null;
+    refreshMe();
+    try {
+      await sendOrder();
+    } catch (e) {
+      // The code is used up, so back to the form: it can be corrected and sent again without a new one.
+      setVerifying(false);
+      setPlaceError(`Nömrəniz təsdiqləndi${answer.meta.created ? " və hesabınız yaradıldı" : ""}, amma sifariş yaradılmadı: ${errorText(e, lang)}`);
+    }
+  };
+
   if (placed)
-    return <OrderPlaced order={placed} error={placeError} onPay={() => payOrder(placed.tracking_id, lang).catch((e) => setPlaceError(errorText(e, lang)))} />;
+    return <OrderPlaced order={placed} error={placeError} account={confirmed.current} onPay={() => payOrder(placed.tracking_id, lang).catch((e) => setPlaceError(errorText(e, lang)))} />;
+  if (verifying)
+    return (
+      <OrderVerify
+        phone={phone}
+        resendAfter={codeSent.current ? Math.max(0, Math.ceil(codeSent.current.resendAfter - (Date.now() - codeSent.current.at) / 1000)) : 0}
+        onVerify={confirmCode} onResend={sendCode} onBack={() => setVerifying(false)}
+      />
+    );
 
   return (
     <>
@@ -156,6 +222,7 @@ export function OrderScreen() {
       payment={payment} setPayment={setPayment}
       promo={promo} setPromo={setPromo} applyPromo={() => setAppliedPromo(promo)} promoNote={promoNote} quoteError={quoteError}
       km={km} lines={price.lines} total={price.total} from={from} to={to} route={route}
+      orderer={<OrdererField me={me} phone={phone} setPhone={setPhone} />}
       onSubmit={placeOrder} placing={placing} placeError={placeError}
     />
     <div className="hidden bg-surface lg:block">
@@ -180,7 +247,7 @@ export function OrderScreen() {
           className="flex flex-col gap-8 lg:flex-row lg:items-start"
         >
           <div className="flex min-w-0 flex-col gap-6 lg:w-[840px] lg:min-w-0 lg:shrink">
-            {/* 01 · Transport and timing 2:21271 */}
+            <OrdererField me={me} phone={phone} setPhone={setPhone} />
             <StepCard title="01  Nə ilə və nə vaxt?">
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 {vehicles.map(({ vehicle: v, capacity }) => (
