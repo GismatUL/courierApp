@@ -2,7 +2,6 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import clsx from "clsx";
-import { BakuMap } from "@/components/ui/BakuMap";
 import { BoxField } from "@/components/ui/BoxField";
 import { FigmaIcon } from "@/components/ui/FigmaIcon";
 import { btn } from "@/components/ui/Button";
@@ -10,6 +9,8 @@ import { Chevron, SelectChevron } from "@/components/ui/Chevron";
 import { azn, num } from "@/lib/format";
 import { VEHICLES, type Vehicle } from "@/features/pricing/vehicles";
 import { AddressInput } from "@/features/addresses/components/AddressInput";
+import { RouteMap } from "@/features/orders/components/RouteMap";
+import type { RouteLine } from "@/features/orders/useRoute";
 import { COMPENSATION_NOTE, CONTENT_TYPES, MODES, MODE_HINT, WEIGHT_PRESETS, type Mode } from "@/features/orders/orderOptions";
 
 /* Figma frame "12 · Mobil / Sifariş" (2:20294): app header 2:20295, form 2:20296, price sheet 2:20297. */
@@ -35,7 +36,7 @@ export interface OrderMobileProps {
   promo: string; setPromo: (s: string) => void; applyPromo: () => void;
   /** Result of the last promo check, and a quote failure (from POST /api/v1/quote). */
   promoNote?: string; quoteError?: string;
-  km: number; lines: { label: string; amount: number }[]; total: number; from: string; to: string;
+  km: number; lines: { label: string; amount: number }[]; total: number; from: string; to: string; route: RouteLine;
   onSubmit: () => void; placing?: boolean; placeError?: string;
 }
 
@@ -199,7 +200,7 @@ export function OrderMobile(p: OrderMobileProps) {
           {/* Route preview 2:23014 */}
           <Card>
             <h2 className="text-[21px] font-bold">Marşrutunuz · {num(p.km, 1)} km</h2>
-            <BakuMap width={310} className="max-w-full" />
+            <RouteMap route={p.route} className="h-[220px] w-full" />
             <p className="text-[13px] font-medium">{`${p.from} → ${p.to}`}</p>
           </Card>
         </div>

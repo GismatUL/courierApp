@@ -63,5 +63,43 @@ services:
       timeout: 3s
       retries: 10
 
+  # Optional road routing for the order map (App\Shared\Maps\RoadRoute). Off unless shared/.env has
+  # COMPOSE_PROFILES=routing and OSRM_URL=http://osrm:5000. The first start downloads the map of Azerbaijan and
+  # prepares it (some minutes); until then the website draws a straight dashed line. Nothing here blocks a deploy.
+  # To refresh the map data: remove the volume kuryer-api_osrm and deploy again.
+  osrm-data:
+    image: alpine:3.22
+    profiles: [routing]
+    restart: "no"
+    environment:
+      OSRM_PBF_URL: ${OSRM_PBF_URL:-https://download.geofabrik.de/asia/azerbaijan-latest.osm.pbf}
+    volumes:
+      - osrm:/data
+    command:
+      - sh
+      - -c
+      - |
+        until [ -f /data/map.osm.pbf ]; do
+          wget -O /data/download "$$OSRM_PBF_URL" && mv /data/download /data/map.osm.pbf || sleep 60
+        done
+
+  osrm:
+    image: ghcr.io/project-osrm/osrm-backend:v5.27.1
+    profiles: [routing]
+    restart: unless-stopped
+    mem_limit: 1500m
+    volumes:
+      - osrm:/data
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        until [ -f /data/map.osm.pbf ]; do sleep 5; done
+        if [ ! -f /data/ready ]; then
+          osrm-extract -p /opt/car.lua /data/map.osm.pbf \
+            && osrm-partition /data/map.osrm && osrm-customize /data/map.osrm && touch /data/ready || exit 1
+        fi
+        exec osrm-routed --algorithm mld /data/map.osrm
+
 volumes:
   pgdata:
+  osrm:

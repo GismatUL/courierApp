@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
 import { BoxField } from "@/components/ui/BoxField";
-import { BakuMap } from "@/components/ui/BakuMap";
 import { OrderMobile } from "@/features/orders/components/OrderMobile";
 import { Container } from "@/components/ui/Container";
 import { FigmaIcon } from "@/components/ui/FigmaIcon";
@@ -19,6 +18,8 @@ import type { Order } from "@/lib/api/types";
 import { useI18n } from "@/lib/i18n";
 import { emptyPoint, saveDraft, takeDraft, type Point } from "@/features/orders/orderDraft";
 import { input, SAMPLE } from "@/features/orders/orderForm";
+import { useRoute } from "@/features/orders/useRoute";
+import { RouteMap } from "@/features/orders/components/RouteMap";
 import { PointCard } from "@/features/orders/components/PointCard";
 import { StepCard } from "@/features/orders/components/StepCard";
 import { OrderPlaced } from "@/features/orders/components/OrderPlaced";
@@ -74,6 +75,7 @@ export function OrderScreen() {
     extras: { door_to_door: extras.doorToDoor, loaders: extras.loaders, thermal_bag: extras.thermalBag, sms: extras.sms },
   }), [vehicle, mode, weight, declaredValue, appliedPromo, points, extras]);
   const { quote, error: quoteError } = useQuote(quoteInput, lang);
+  const route = useRoute(points, lang);
   const km = quote?.distance_km ?? SAMPLE_KM;
   const price = { lines: (quote?.lines ?? []).map((l) => ({ label: l.label, amount: amount(l.amount) })), total: amount(quote?.total) };
   const promoNote = quote?.promo ? (quote.promo.applied ? "Promokod tətbiq edildi." : (quote.promo.message ?? "")) : "";
@@ -152,7 +154,7 @@ export function OrderScreen() {
       extras={extras} extraPrices={Object.fromEntries(extraList.map((x) => [x.key, x.price]))} toggleExtra={(k) => setExtras((e) => (k === "loaders" ? { ...e, loaders: e.loaders ? 0 : 1 } : { ...e, [k]: !e[k] }))}
       payment={payment} setPayment={setPayment}
       promo={promo} setPromo={setPromo} applyPromo={() => setAppliedPromo(promo)} promoNote={promoNote} quoteError={quoteError}
-      km={km} lines={price.lines} total={price.total} from={from} to={to}
+      km={km} lines={price.lines} total={price.total} from={from} to={to} route={route}
       onSubmit={placeOrder} placing={placing} placeError={placeError}
     />
     <div className="hidden bg-surface lg:block">
@@ -277,7 +279,7 @@ export function OrderScreen() {
           <aside className="flex flex-col gap-5 lg:sticky lg:top-[118px] lg:w-[440px] lg:min-w-0 lg:shrink lg:self-start">
             <div className="flex flex-col gap-5 rounded-3xl bg-card p-6">
               <h2 className="text-2xl font-bold text-ink">Sifarişiniz</h2>
-              <BakuMap width={392} className="max-w-full" />
+              <RouteMap route={route} className="h-[260px] w-full" />
               <p className="whitespace-pre text-[15px] font-semibold text-ink">{`${from}  →  ${to}`}</p>
               <p className="whitespace-pre text-[13px] text-muted">{`${num(km, 1)} km  ·  ${VEHICLES[vehicle].label}  ·  1 bağlama`}</p>
               <span className="w-[190px] rounded-xl bg-brand-surface p-2.5 text-[13px] font-semibold text-link">
