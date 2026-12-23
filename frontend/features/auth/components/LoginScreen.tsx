@@ -6,6 +6,8 @@ import clsx from "clsx";
 import { AuthLayout, authInput } from "@/features/auth/components/AuthLayout";
 import { BoxField } from "@/components/ui/BoxField";
 import { btn } from "@/components/ui/Button";
+import { PhoneInput } from "@/components/ui/PhoneInput";
+import { isAzPhone } from "@/lib/phone";
 import { afterLogin, saveSmsFlow } from "@/features/auth/session";
 import { apiPost, errorText } from "@/lib/api/client";
 import type { AccountType } from "@/lib/api/types";
@@ -46,6 +48,7 @@ export function LoginScreen() {
   // Sends the SMS code, then the SMS screen confirms it (sign-in, or sign-up for a new number).
   const goToSms = () => {
     if (!phone.trim()) return setError("Əvvəlcə telefon nömrənizi yazın.");
+    if (!isAzPhone(phone)) return setError("Nömrəni tam yazın: +994 50 123 45 67");
     run(async () => {
       const sent = await apiPost<{ resend_after: number }>("/auth/otp", { phone }, lang);
       saveSmsFlow({ flow: "login", phone, type: ACCOUNT[type] ?? undefined, resendAfter: sent.resend_after });
@@ -83,7 +86,7 @@ export function LoginScreen() {
           ))}
         </div>
         <BoxField label="Telefon nömrəsi" normalCase className={field}>
-          <input className={authInput} required type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+994 50 123 45 67" />
+          <PhoneInput className={authInput} required value={phone} onChange={setPhone} />
         </BoxField>
         <BoxField label="Şifrə" normalCase className={field}>
           <input

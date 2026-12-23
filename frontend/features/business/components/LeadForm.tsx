@@ -4,6 +4,7 @@ import clsx from "clsx";
 import { CheckCircle2 } from "lucide-react";
 import { BoxField } from "@/components/ui/BoxField";
 import { Button } from "@/components/ui/Button";
+import { PhoneInput } from "@/components/ui/PhoneInput";
 import { apiPost, errorText } from "@/lib/api/client";
 import { useI18n } from "@/lib/i18n";
 
@@ -54,7 +55,7 @@ export function LeadForm({ className }: { className?: string }) {
         <BoxField label="Şirkət" normalCase><input className={input} name="company" required maxLength={150} autoComplete="organization" placeholder="Şirkətin adı" /></BoxField>
       </div>
       <BoxField label="Telefon" normalCase>
-        <input className={input} name="phone" required type="tel" autoComplete="tel" placeholder="+994 50 123 45 67" pattern="^\+?994[\s\d]{9,12}$" />
+        <PhoneInput className={input} name="phone" required />
       </BoxField>
       <fieldset className="flex flex-col gap-3 rounded-xl border border-line bg-card p-4 leading-[1.4]">
         <legend className="float-left text-xs font-semibold text-muted">Aylıq çatdırılma<span className="hidden lg:inline"> sayı</span></legend>

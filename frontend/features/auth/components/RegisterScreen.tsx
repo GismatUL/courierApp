@@ -6,6 +6,7 @@ import clsx from "clsx";
 import { AuthLayout, authInput } from "@/features/auth/components/AuthLayout";
 import { BoxField } from "@/components/ui/BoxField";
 import { btn } from "@/components/ui/Button";
+import { PhoneInput } from "@/components/ui/PhoneInput";
 import { apiPost, errorText } from "@/lib/api/client";
 import { saveSmsFlow } from "@/features/auth/session";
 import type { AccountType } from "@/lib/api/types";
@@ -63,7 +64,7 @@ export function RegisterScreen() {
         </div>
         <p className="-mt-2 text-sm text-muted">{TYPES.find((t) => t.type === type)?.note}</p>
         <BoxField label="Telefon nömrəsi" normalCase className={field}>
-          <input className={authInput} required type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+994 50 123 45 67" />
+          <PhoneInput className={authInput} required value={phone} onChange={setPhone} />
         </BoxField>
         <label className="flex cursor-pointer items-start gap-2 text-[13px] text-muted">
           <input type="checkbox" checked={agree} onChange={() => setAgree(!agree)} className="mt-0.5 h-3.5 w-3.5 accent-brand-500" />

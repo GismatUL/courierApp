@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import { BoxField } from "@/components/ui/BoxField";
+import { PhoneInput } from "@/components/ui/PhoneInput";
 import type { Point } from "@/features/orders/orderDraft";
 import { input, SAMPLE } from "@/features/orders/orderForm";
 import { AddressInput } from "@/features/addresses/components/AddressInput";
@@ -22,7 +23,7 @@ export function PointCard({ index, point, onChange, onRemove }: { index: number;
       <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
         <BoxField label="Gün və vaxt aralığı" normalCase><input className={input} value={point.window} onChange={(e) => onChange({ window: e.target.value })} placeholder={s.window} /></BoxField>
         <BoxField label="Əlaqədar şəxs" normalCase><input className={input} value={point.name} onChange={(e) => onChange({ name: e.target.value })} placeholder={s.name} /></BoxField>
-        <BoxField label="Telefon nömrəsi" normalCase><input className={input} type="tel" value={point.phone} onChange={(e) => onChange({ phone: e.target.value })} placeholder={s.phone} /></BoxField>
+        <BoxField label="Telefon nömrəsi" normalCase><PhoneInput className={input} autoComplete="off" value={point.phone} onChange={(phone) => onChange({ phone })} placeholder={s.phone} /></BoxField>
         <BoxField label="Giriş, mərtəbə, mənzil" normalCase><input className={input} value={point.entry} onChange={(e) => onChange({ entry: e.target.value })} placeholder="2-ci giriş, 3-cü mərtəbə, mənzil 12" /></BoxField>
       </div>
       <BoxField label="Kuryer üçün qeyd" normalCase><input className={input} value={point.notes} onChange={(e) => onChange({ notes: e.target.value })} placeholder="Gəlməzdən 5 dəqiqə əvvəl zəng edin" /></BoxField>
