@@ -161,12 +161,13 @@
 
         <h3 class="{{ $h3 }}">Xəritədə ərazini çəkmək</h3>
         <ul class="{{ $ul }}">
-            <li><b>Nöqtələrlə çək</b>: xəritəyə nöqtələr qoyun, lazım olsa sürüşdürün, sonra onları növbə ilə klikləyib birləşdirin və birinci nöqtəyə qayıdın. <b>Hamısını birləşdir</b> nöqtələri qoyulduğu ardıcıllıqla birləşdirir.</li>
-            <li><b>Çoxbucaqlı</b>: sərhəd boyu nöqtə-nöqtə basın, sonda ilk nöqtəyə qayıdın.</li>
-            <li><b>Düzbucaqlı</b>: iki künc göstərin.</li>
-            <li><b>Redaktə</b>: nöqtələri sürüşdürərək sərhədi düzəldin.</li>
+            <li><b>Nöqtələrlə çək</b>: xəritəyə nöqtələr qoyun, lazım olsa sürüşdürün və ya «×» ilə silin. Sonra onları növbə ilə klikləyib birləşdirin və birinci nöqtəyə qayıdın. <b>Hamısını birləşdir</b> nöqtələri qoyulduğu ardıcıllıqla birləşdirir.</li>
+            <li><b>Düzbucaqlı</b>: iki əks künc göstərin.</li>
+            <li><b>Redaktə</b>: nöqtələri sürüşdürərək sərhədi düzəldin. Nöqtəyə klikləyib <b>Nöqtəni sil</b> basın, yeni nöqtə üçün xəttin ortasındakı işarəni çəkin.</li>
+            <li><b>Yerini dəyiş</b>: sahəni bütövlükdə sürüşdürün.</li>
             <li><b>Kəs</b>: ərazinin içindən hissə çıxarın (məsələn, Abşeron zonasının ortasından Bakını).</li>
-            <li><b>Sahəni təmizlə</b>: bütün çəkilişi silir.</li>
+            <li><b>Sahəni sil</b>: kliklədiyiniz sahəni silir. <b>Hamısını təmizlə</b> bütün çəkilişi silir.</li>
+            <li><b>Geri al</b> (Ctrl+Z) və <b>Təkrarla</b> (Ctrl+Y): son dəyişikliyi ləğv edir və ya qaytarır.</li>
             <li><b>GeoJSON idxal et</b>: rayon sərhədini OpenStreetMap-dan mətn kimi yapışdırıb <b>Xəritəyə əlavə et</b> basın.</li>
         </ul>
         <p class="{{ $note }}">Qırıq xətlər digər zonalardır. Zonalar arasında boşluq qoymayın: boşluğa düşən ünvana sifariş vermək olmur. Kiçik üst-üstə düşmə problem deyil, orada səviyyəsi böyük olan zona işləyir.</p>
