@@ -34,3 +34,5 @@ Route::middleware(['auth:sanctum', ValidateClientSession::class, SessionOnly::cl
 // Public tracking (shared links, the recipient): limited data unless the signed-in owner asks.
 Route::get('/track/{trackingId}', [TrackingController::class, 'show'])->where('trackingId', '#?[A-Za-z0-9]{10}')
     ->middleware('throttle:tracking')->name('track');
+Route::get('/track/{trackingId}/route', [TrackingController::class, 'route'])->where('trackingId', '#?[A-Za-z0-9]{10}')
+    ->middleware('throttle:tracking')->name('track.route');
