@@ -9,7 +9,7 @@ const dict = {
     login: "Daxil ol", order: "Sifariş et",
     heroTitle: "Sevgi ilə\nçatdırırıq.",
     heroSub: "Bir sənəddən böyük bağlamaya qədər.\nİndi göndərin, bu gün ünvanına çatsın.",
-    calc: "Qiyməti hesabla", calcDelivery: "Çatdırılmanı hesabla", from: "HARADAN", to: "HARAYA", vehicle: "NƏQLİYYAT",
+    from: "HARADAN", to: "HARAYA", vehicle: "NƏQLİYYAT",
     forBusiness: "Biznes üçün xüsusi şərtlər",
   },
   ru: {
@@ -17,7 +17,7 @@ const dict = {
     login: "Войти", order: "Заказать",
     heroTitle: "Доставляем\nс любовью.",
     heroSub: "От документов до крупногабаритных грузов. В любой город Азербайджана в тот же день.",
-    calc: "Рассчитать", calcDelivery: "Рассчитать доставку", from: "Откуда", to: "Куда", vehicle: "Транспорт",
+    from: "Откуда", to: "Куда", vehicle: "Транспорт",
     forBusiness: "Особые условия для бизнеса",
   },
   en: {
@@ -25,7 +25,7 @@ const dict = {
     login: "Log in", order: "Order delivery",
     heroTitle: "Delivered\nwith love.",
     heroSub: "From documents to large cargo. Anywhere in Azerbaijan, delivered the same day.",
-    calc: "Calculate price", calcDelivery: "Calculate delivery", from: "From", to: "To", vehicle: "Vehicle",
+    from: "From", to: "To", vehicle: "Vehicle",
     forBusiness: "Special terms for business",
   },
 };
