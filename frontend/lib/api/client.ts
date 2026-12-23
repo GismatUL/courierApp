@@ -28,11 +28,13 @@ const GENERIC: Record<Lang, string> = {
   en: "Could not reach the server. Please try again later.",
 };
 
-async function parse<T>(res: Response, lang: Lang): Promise<T> {
+async function parseBody<B>(res: Response, lang: Lang): Promise<B> {
   const body = await res.json().catch(() => null);
   if (!res.ok) throw new ApiError(body?.message || GENERIC[lang], res.status, body?.errors ?? {});
-  return body?.data as T;
+  return body as B;
 }
+
+const parse = async <T>(res: Response, lang: Lang): Promise<T> => (await parseBody<{ data: T } | null>(res, lang))?.data as T;
 
 /** GET. On the server a public resource is cached for `revalidate` seconds (Next fetch cache); in the browser it carries the session cookie. */
 export async function apiGet<T>(path: string, { lang = "az", revalidate = 300 }: { lang?: Lang; revalidate?: number } = {}): Promise<T> {
@@ -58,7 +60,13 @@ function xsrfToken(): string {
  * State-changing request from the browser with the session cookie and CSRF token (fetched once; every API
  * response refreshes the XSRF-TOKEN cookie). Throws ApiError with a user-facing message; 204 resolves to undefined.
  */
-export async function apiSend<T = void>(method: "POST" | "PUT" | "PATCH" | "DELETE", path: string, body?: unknown, lang: Lang = "az", headers: Record<string, string> = {}): Promise<T> {
+export const apiSend = async <T = void>(method: Method, path: string, body?: unknown, lang: Lang = "az", headers: Record<string, string> = {}): Promise<T> =>
+  (await apiSendFull<{ data: T } | null>(method, path, body, lang, headers))?.data as T;
+
+type Method = "POST" | "PUT" | "PATCH" | "DELETE";
+
+/** apiSend that returns the whole body, for answers with a "meta". */
+export async function apiSendFull<B>(method: Method, path: string, body?: unknown, lang: Lang = "az", headers: Record<string, string> = {}): Promise<B> {
   try {
     if (!xsrfToken()) await fetch(`${API_ORIGIN}/sanctum/csrf-cookie`, { credentials: "include" });
     const res = await fetch(`${API_URL}${path}`, {
@@ -67,7 +75,7 @@ export async function apiSend<T = void>(method: "POST" | "PUT" | "PATCH" | "DELE
       headers: { ...headers, Accept: "application/json", "Content-Type": "application/json", "Accept-Language": lang, "X-XSRF-TOKEN": xsrfToken() },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-    return await parse<T>(res, lang);
+    return await parseBody<B>(res, lang);
   } catch (e) {
     throw e instanceof ApiError ? e : new ApiError(GENERIC[lang], 0);
   }

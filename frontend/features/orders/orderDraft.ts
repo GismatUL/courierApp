@@ -13,6 +13,8 @@ export type OrderDraft = {
   fragile?: boolean; oversize?: boolean;
   extras: { doorToDoor: boolean; loaders: number; thermalBag: boolean; sms: boolean };
   payment: "cash" | "card" | "balance"; promo: string; appliedPromo: string;
+  /** The orderer's number, when not signed in. */
+  phone?: string;
 };
 
 export function saveDraft(draft: OrderDraft): void {

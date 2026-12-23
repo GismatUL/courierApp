@@ -6,6 +6,7 @@ import { BoxField } from "@/components/ui/BoxField";
 import { FigmaIcon } from "@/components/ui/FigmaIcon";
 import { btn } from "@/components/ui/Button";
 import { Chevron, SelectChevron } from "@/components/ui/Chevron";
+import { PhoneInput } from "@/components/ui/PhoneInput";
 import { azn, num } from "@/lib/format";
 import { VEHICLES, type Vehicle } from "@/features/pricing/vehicles";
 import { AddressInput } from "@/features/addresses/components/AddressInput";
@@ -37,6 +38,8 @@ export interface OrderMobileProps {
   /** Result of the last promo check, and a quote failure (from POST /api/v1/quote). */
   promoNote?: string; quoteError?: string;
   km: number; lines: { label: string; amount: number }[]; total: number; from: string; to: string; route: RouteLine;
+  /** The orderer's number, first in the form. */
+  orderer: ReactNode;
   onSubmit: () => void; placing?: boolean; placeError?: string;
 }
 
@@ -76,6 +79,8 @@ export function OrderMobile(p: OrderMobileProps) {
 
       <form onSubmit={(e) => { e.preventDefault(); p.onSubmit(); }}>
         <div className="flex flex-col gap-6 px-5 py-6">
+          {p.orderer}
+
           {/* Vehicle selection 2:22914 */}
           <Card>
             <h2 className="text-2xl font-bold">Nə ilə çatdıraq?</h2>
@@ -119,7 +124,7 @@ export function OrderMobile(p: OrderMobileProps) {
                 <BoxField label="Ünvan (küçə və ev nömrəsi)" normalCase><AddressInput className={input} value={pt.address} onChange={(address, placeId) => p.update(i, { address, placeId })} placeholder={s.address} /></BoxField>
                 <BoxField label="Tarix və vaxt aralığı" normalCase><input className={input} value={pt.window} onChange={(e) => p.update(i, { window: e.target.value })} placeholder={s.window} /></BoxField>
                 <BoxField label="Əlaqədar şəxs" normalCase><input className={input} value={pt.name} onChange={(e) => p.update(i, { name: e.target.value })} placeholder={s.name} /></BoxField>
-                <BoxField label="Telefon nömrəsi" normalCase><input className={input} type="tel" value={pt.phone} onChange={(e) => p.update(i, { phone: e.target.value })} placeholder={s.phone} /></BoxField>
+                <BoxField label="Telefon nömrəsi" normalCase><PhoneInput className={input} autoComplete="off" value={pt.phone} onChange={(phone) => p.update(i, { phone })} placeholder={s.phone} /></BoxField>
                 <BoxField label="Giriş, mərtəbə, mənzil" normalCase><input className={input} value={pt.entry} onChange={(e) => p.update(i, { entry: e.target.value })} placeholder="2-ci giriş, mərtəbə 3, mənzil 12" /></BoxField>
                 <BoxField label="Kuryerə qeyd" normalCase><input className={input} value={pt.notes} onChange={(e) => p.update(i, { notes: e.target.value })} placeholder="Gəlməzdən əvvəl zəng edin" /></BoxField>
                 {i > 0 && !pt.cash && (

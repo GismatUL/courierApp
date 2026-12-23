@@ -1,12 +1,15 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
 import { AuthLayout, authInput } from "@/features/auth/components/AuthLayout";
 import { BoxField } from "@/components/ui/BoxField";
 import { btn } from "@/components/ui/Button";
-import { afterLogin, saveSmsFlow } from "@/features/auth/session";
+import { PhoneInput } from "@/components/ui/PhoneInput";
+import { isAzPhone } from "@/lib/phone";
+import { afterLogin, saveSmsFlow, takeOrderNotice, type OrderNotice } from "@/features/auth/session";
+import { OrderNoticeCard } from "@/features/auth/components/OrderNoticeCard";
 import { apiPost, errorText } from "@/lib/api/client";
 import type { AccountType } from "@/lib/api/types";
 import { useI18n } from "@/lib/i18n";
@@ -31,6 +34,14 @@ export function LoginScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  const [notice, setNotice] = useState<OrderNotice | null>(null);
+  useEffect(() => {
+    const n = takeOrderNotice();
+    if (!n) return;
+    setNotice(n);
+    setPhone(n.phone);
+  }, []);
+
   const run = async (action: () => Promise<void>) => {
     setError("");
     if (ACCOUNT[type] === null) return setError(COURIER_NOTE);
@@ -46,6 +57,7 @@ export function LoginScreen() {
   // Sends the SMS code, then the SMS screen confirms it (sign-in, or sign-up for a new number).
   const goToSms = () => {
     if (!phone.trim()) return setError("Əvvəlcə telefon nömrənizi yazın.");
+    if (!isAzPhone(phone)) return setError("Nömrəni tam yazın: +994 50 123 45 67");
     run(async () => {
       const sent = await apiPost<{ resend_after: number }>("/auth/otp", { phone }, lang);
       saveSmsFlow({ flow: "login", phone, type: ACCOUNT[type] ?? undefined, resendAfter: sent.resend_after });
@@ -55,6 +67,7 @@ export function LoginScreen() {
 
   return (
     <AuthLayout>
+      {notice && <OrderNoticeCard notice={notice} />}
       <form
         className="contents"
         onSubmit={(e) => {
@@ -83,7 +96,7 @@ export function LoginScreen() {
           ))}
         </div>
         <BoxField label="Telefon nömrəsi" normalCase className={field}>
-          <input className={authInput} required type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+994 50 123 45 67" />
+          <PhoneInput className={authInput} required value={phone} onChange={setPhone} />
         </BoxField>
         <BoxField label="Şifrə" normalCase className={field}>
           <input

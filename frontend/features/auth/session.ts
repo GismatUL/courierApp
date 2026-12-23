@@ -19,3 +19,18 @@ export function saveSmsFlow(f: SmsFlow) {
 export function readSmsFlow(): SmsFlow | null {
   try { return JSON.parse(sessionStorage.getItem("sms-flow") ?? "null"); } catch { return null; }
 }
+
+/** Shown once on /login after a visitor's order confirmed their number: the order, and whether an account was opened for it. */
+export type OrderNotice = { trackingId: string; phone: string; created: boolean };
+export function saveOrderNotice(n: OrderNotice) {
+  try { sessionStorage.setItem("order-notice", JSON.stringify(n)); } catch {}
+}
+export function takeOrderNotice(): OrderNotice | null {
+  try {
+    const n = JSON.parse(sessionStorage.getItem("order-notice") ?? "null");
+    sessionStorage.removeItem("order-notice");
+    return n;
+  } catch {
+    return null;
+  }
+}

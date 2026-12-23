@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import clsx from "clsx";
 import { btn } from "@/components/ui/Button";
+import { PhoneInput } from "@/components/ui/PhoneInput";
 import { API_URL, apiGet, apiGetPage, apiPost, apiSend, errorText } from "@/lib/api/client";
 import type { ApiKey, InvoiceSummary, TeamMember, TeamRole } from "@/lib/api/types";
 import { azn } from "@/lib/format";
@@ -157,7 +158,7 @@ export function TeamPanel({ lang, meId }: { lang: Lang; meId: number }) {
       ))}
       {adding ? (
         <form onSubmit={add} className="flex flex-col gap-3">
-          <input name="phone" type="tel" required placeholder="Telefon (50 123 45 67)" aria-label="Telefon" className={clsx(pill, "w-full")} />
+          <PhoneInput name="phone" required autoComplete="off" aria-label="Telefon" className={clsx(pill, "w-full")} />
           <input name="name" maxLength={100} placeholder="Ad, soyad" aria-label="Ad, soyad" className={clsx(pill, "w-full")} />
           <select name="role" defaultValue="operator" aria-label="Rol" className={clsx(pill, "w-full")}>
             {ROLES.map(([r, label, hint]) => <option key={r} value={r}>{`${label} — ${hint}`}</option>)}

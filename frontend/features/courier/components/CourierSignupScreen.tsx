@@ -6,6 +6,7 @@ import { AuthLayout } from "@/features/auth/components/AuthLayout";
 import { BoxField } from "@/components/ui/BoxField";
 import { btn } from "@/components/ui/Button";
 import { SelectChevron } from "@/components/ui/Chevron";
+import { PhoneInput } from "@/components/ui/PhoneInput";
 import { apiGet, apiPost, errorText } from "@/lib/api/client";
 import { saveSmsFlow } from "@/features/auth/session";
 import type { City } from "@/lib/api/types";
@@ -64,7 +65,7 @@ export function CourierSignupScreen({ links }: { links: Pick<Links, "appStore" |
           <h2 className="text-[32px] font-bold text-ink">Kuryer qeydiyyatı</h2>
           <p className="whitespace-pre-wrap text-[13px] font-semibold text-link">{"1 / 2  ·  Şəxsi məlumatlar"}</p>
           <BoxField label="Ad və soyad" normalCase><input className={input} name="name" required maxLength={100} autoComplete="name" placeholder="Adınızı daxil edin" /></BoxField>
-          <BoxField label="Telefon nömrəsi" normalCase><input className={input} name="phone" required type="tel" autoComplete="tel" placeholder="+994 50 123 45 67" /></BoxField>
+          <BoxField label="Telefon nömrəsi" normalCase><PhoneInput className={input} name="phone" required /></BoxField>
           <BoxField label="Şəhər" normalCase>
             <SelectChevron>
               {/* keyed so the default (Bakı) applies once the list has loaded */}
