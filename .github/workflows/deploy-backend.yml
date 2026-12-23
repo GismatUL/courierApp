@@ -143,6 +143,17 @@ jobs:
             exit 1
           fi
 
+          # Road routing for the order map. Optional: a problem here never fails the deploy, the website then
+          # draws a straight line. Not started for the first time on a server short of memory.
+          free_mb="$(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo)"
+          if [ -n "$(dc --profile routing ps -q osrm 2>/dev/null)" ] || [ "$free_mb" -ge 1700 ]; then
+            timeout 300 docker compose -p kuryer-api --env-file "$BASE/shared/.env" \
+              -f "$BASE/current/docker/production/compose.yaml" --profile routing up -d --no-deps osrm-data osrm </dev/null \
+              || echo "::warning::Road routing did not start; the order map shows a straight line"
+          else
+            echo "::warning::Road routing not started: ${free_mb} MB of memory free, 1700 MB needed"
+          fi
+
           # Keep the 5 newest releases
           ls -1dt "$BASE"/releases/* | tail -n +6 | xargs -r rm -rf || true
           docker image prune -f >/dev/null || true
