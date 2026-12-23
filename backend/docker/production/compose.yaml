@@ -85,7 +85,7 @@ services:
         done
 
   osrm:
-    image: ghcr.io/project-osrm/osrm-backend:v26.11.0
+    image: ghcr.io/project-osrm/osrm-backend:v26.11.0-debian
     profiles: [routing]
     restart: unless-stopped
     mem_limit: 1500m
