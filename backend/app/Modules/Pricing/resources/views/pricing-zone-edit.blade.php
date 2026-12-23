@@ -43,7 +43,7 @@
             <h2 class="font-semibold">Xəritədə sahə</h2>
             <p class="text-xs text-muted">
                 @if ($canEdit)
-                    Soldakı alətlərlə poliqon və ya düzbucaqlı çəkin, nöqtələri sürüşdürərək düzəldin, «kəs» aləti ilə hissə çıxarın. Bir zona bir neçə sahədən ibarət ola bilər. Qırıq xətlər digər zonalardır. Dəyişiklik «Yadda saxla» ilə qeyd olunur.
+                    «Nöqtələrlə çək» düyməsini basın, xəritəyə nöqtələr qoyun və onları birləşdirin. Soldakı alətlərlə də poliqon və ya düzbucaqlı çəkmək, nöqtələri sürüşdürmək, «kəs» aləti ilə hissə çıxarmaq olar. Bir zona bir neçə sahədən ibarət ola bilər. Qırıq xətlər digər zonalardır. Dəyişiklik «Yadda saxla» ilə qeyd olunur.
                 @else
                     Zonanın sahəsi. Qırıq xətlər digər zonalardır.
                 @endif
@@ -54,6 +54,20 @@
         <div wire:ignore
              x-data="kuryerZoneMap({ area: @js($area), others: @js($others), color: @js($color), editable: @js($canEdit) })"
              x-on:zone-area-saved.window="load($event.detail.area)">
+            @if ($canEdit)
+                <div class="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3 text-sm">
+                    <x-admin.button size="sm" x-show="! pinning" @click="startPins()"><x-admin.icon name="plus" class="size-4" /> Nöqtələrlə çək</x-admin.button>
+                    <x-admin.button size="sm" x-show="pinning" x-cloak x-bind:disabled="pinCount < 3" @click="connectPins()">Hamısını birləşdir</x-admin.button>
+                    <x-admin.button variant="secondary" size="sm" x-show="pinning" x-cloak x-bind:disabled="! pinCount" @click="undoPin()">Son nöqtəni sil</x-admin.button>
+                    <x-admin.button variant="ghost" size="sm" x-show="pinning" x-cloak @click="stopPins()">Ləğv et</x-admin.button>
+                    <p x-show="pinning" x-cloak class="text-xs text-muted" aria-live="polite">
+                        <span x-show="pinCount < 3">Xəritəyə klikləyib ən azı 3 nöqtə qoyun. Nöqtəni sürüşdürüb yerini dəyişə bilərsiniz.</span>
+                        <span x-show="pinCount >= 3 && linkedCount < 3">Nöqtələri növbə ilə klikləyib birləşdirin və ya «Hamısını birləşdir» basın.</span>
+                        <span x-show="linkedCount >= 3">Sahəni bağlamaq üçün birinci birləşdirdiyiniz nöqtəyə yenidən klikləyin.</span>
+                    </p>
+                    <p x-show="pinError" x-cloak x-text="pinError" role="alert" class="w-full text-xs font-medium text-brand"></p>
+                </div>
+            @endif
             <div x-ref="map" class="relative z-0 h-[560px] w-full" role="application" aria-label="Zonanın xəritəsi"></div>
             @if ($canEdit)
                 <div class="flex flex-col gap-3 border-t border-line px-4 py-3 text-sm">

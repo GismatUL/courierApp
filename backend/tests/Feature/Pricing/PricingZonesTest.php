@@ -200,7 +200,7 @@ class PricingZonesTest extends TestCase
 
         $this->actingAs(User::factory()->withPermissions(['pricing_read'])->create());
         $this->get('/admin/pricing-zones')->assertOk()->assertSee('Bakı');
-        $this->get("/admin/pricing-zones/{$zone->id}")->assertOk();
+        $this->get("/admin/pricing-zones/{$zone->id}")->assertOk()->assertDontSee('Nöqtələrlə çək');
 
         Livewire::test(PricingZones::class)->call('create')->assertForbidden();
     }
@@ -221,6 +221,7 @@ class PricingZonesTest extends TestCase
         $this->assertSame('#FF0000', $zone->color);
 
         $page = Livewire::test(PricingZoneEdit::class, ['zone' => $zone])
+            ->assertSee('Nöqtələrlə çək')
             ->assertSet('rows.car.enabled', false)
             ->assertSet('rows.car.base', '3.00') // prefilled from the general tariff
             ->call('save')
