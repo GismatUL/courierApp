@@ -16,7 +16,7 @@ return new class extends Migration
         Schema::create('pricing_zones', function (Blueprint $table) {
             $table->id();
             $table->string('name', 100)->unique();
-            // When the stops of one order fall in different zones, the zone with the highest level prices it.
+            // When the stops of one order fall in different zones, the most expensive one prices it (QuoteService); level decides where zones overlap.
             $table->unsignedSmallInteger('level')->default(1);
             $table->string('color', 7)->default('#2563EB');
             $table->text('note')->nullable();

@@ -4,7 +4,7 @@ namespace App\Modules\Pricing\Services;
 
 use App\Modules\Pricing\Models\PricingZone;
 
-/** Finds the active price zone that covers a point; where zones overlap, the highest level wins. */
+/** Finds the active price zone that covers a point; where zones overlap, the highest level wins (between stops in different zones the price decides: QuoteService). */
 class ZoneResolver
 {
     /** True once at least one active zone is drawn; until then quotes use the vehicle tariffs. */

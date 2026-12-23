@@ -75,12 +75,12 @@
         <ol class="{{ $ol }}">
             <li>Aktiv və xəritədə çəkilmiş zona yoxdursa, <b>Ümumi tariflər</b> işləyir və ünvan məhdudiyyəti olmur.</li>
             <li>Ünvanlardan biri heç bir aktiv zonaya düşmürsə, sifariş olmur: <i>«Bu ünvana hələ çatdırılma xidməti göstərilmir.»</i></li>
-            <li>Bütün ünvanların zonaları arasından <b>səviyyəsi ən böyük olan</b> seçilir və bütün marşruta onun tarifi tətbiq olunur.</li>
-            <li>Seçilmiş nəqliyyat həmin zonada söndürülübsə, sifariş olmur: <i>«Piyada bu zonada (Abşeron) mövcud deyil.»</i></li>
+            <li>Ünvanlar fərqli zonalardadırsa, marşrutun qiyməti hər zonanın tarifi ilə hesablanır və <b>ən baha olan</b> tətbiq olunur. Qiymətlər bərabərdirsə, səviyyəsi böyük olan zona seçilir.</li>
+            <li>Seçilmiş nəqliyyat bu zonalardan birində söndürülübsə, sifariş olmur: <i>«Piyada bu zonada (Abşeron) mövcud deyil.»</i></li>
             <li>Çəki «Maks. kq» həddini aşırsa, sifariş olmur: <i>«Avtomobil üçün maksimum çəki 150 kq-dır.»</i></li>
             <li>Qalan hallarda qiymət bu zonanın tarifi ilə hesablanır.</li>
         </ol>
-        <p>Məsələn, Bakı mərkəzdən (səviyyə 10) Sumqayıta (Abşeron, 30) sifariş tam olaraq Abşeron tarifi ilə hesablanır.</p>
+        <p>Məsələn, Bakı mərkəzdən Sumqayıta (Abşeron) sifariş Abşeron tarifi ilə daha baha çıxırsa, bütün marşrut Abşeron tarifi ilə hesablanır.</p>
 
         <h3 class="{{ $h3 }}">Hesablama ardıcıllığı</h3>
         <ol class="{{ $ol }}">
@@ -136,7 +136,7 @@
                 <thead><tr><th class="{{ $th }}">Xana</th><th class="{{ $th }}">Nə yazılır</th><th class="{{ $th }}">Saytda təsiri</th></tr></thead>
                 <tbody>
                     <tr><td class="{{ $td }} font-semibold">Ad</td><td class="{{ $td }}">Təkrarlanmayan ad, məsələn «Bakı mərkəz»</td><td class="{{ $td }}">Müştəri bunu xəta mesajında görür: «Piyada bu zonada (Abşeron) mövcud deyil»</td></tr>
-                    <tr><td class="{{ $td }} font-semibold">Səviyyə</td><td class="{{ $td }}">1–1000 arası tam ədəd, böyük olan üstündür</td><td class="{{ $td }}">Ünvanlar fərqli zonalarda olanda və ya zonalar üst-üstə düşəndə hansı tarifin işləyəcəyini müəyyən edir</td></tr>
+                    <tr><td class="{{ $td }} font-semibold">Səviyyə</td><td class="{{ $td }}">1–1000 arası tam ədəd, böyük olan üstündür</td><td class="{{ $td }}">Zonalar üst-üstə düşəndə ünvanın hansı zonaya aid olduğunu müəyyən edir</td></tr>
                     <tr><td class="{{ $td }} font-semibold">Rəng</td><td class="{{ $td }}">İstənilən</td><td class="{{ $td }}">Yalnız admin xəritəsində görünür</td></tr>
                     <tr><td class="{{ $td }} font-semibold">Aktiv</td><td class="{{ $td }}">İşarəli və ya boş</td><td class="{{ $td }}">Boşdursa zona hesablamada iştirak etmir</td></tr>
                     <tr><td class="{{ $td }} font-semibold">Qeyd</td><td class="{{ $td }}">Daxili qeyd</td><td class="{{ $td }}">Saytda görünmür</td></tr>
@@ -145,14 +145,14 @@
         </div>
 
         <h3 class="{{ $h3 }}">Səviyyəni necə seçməli</h3>
-        <p>Mərkəzə kiçik, uzaq əraziyə böyük rəqəm verin. Belə olanda mərkəzdən kənara gedən sifariş uzaq zonanın daha baha tarifi ilə hesablanır. Rəqəmlər arasında boşluq saxlayın (10, 20, 30): sonradan iki zonanın arasına yenisini əlavə etmək asan olur.</p>
+        <p>Səviyyə zonaların üst-üstə düşdüyü yerdə işləyir: ünvan səviyyəsi böyük olan zonaya aid edilir. Fərqli zonalar arasında marşrutda isə səviyyə yox, qiymət həlledicidir: ən baha çıxan tarif tətbiq olunur. Aşağıdakı nümunədə uzaq zonanın tarifi daha bahadır. Rəqəmlər arasında boşluq saxlayın (10, 20, 30): sonradan iki zonanın arasına yenisini əlavə etmək asan olur.</p>
         <div class="overflow-x-auto">
             <table class="{{ $table }}">
                 <thead><tr><th class="{{ $th }}">Haradan → haraya</th><th class="{{ $th }}">İşləyən tarif</th><th class="{{ $th }}">Səbəb</th></tr></thead>
                 <tbody>
                     <tr><td class="{{ $td }}">Mərkəz (10) → mərkəz (10)</td><td class="{{ $td }}">Bakı mərkəz</td><td class="{{ $td }}">Hər iki ünvan eyni zonadadır</td></tr>
-                    <tr><td class="{{ $td }}">Mərkəz (10) → Əhmədli (20)</td><td class="{{ $td }}">Bakı şəhər</td><td class="{{ $td }}">20 &gt; 10</td></tr>
-                    <tr><td class="{{ $td }}">Mərkəz (10) → Sumqayıt (30)</td><td class="{{ $td }}">Abşeron</td><td class="{{ $td }}">30 &gt; 10</td></tr>
+                    <tr><td class="{{ $td }}">Mərkəz (10) → Əhmədli (20)</td><td class="{{ $td }}">Bakı şəhər</td><td class="{{ $td }}">Bakı şəhər tarifi ilə daha baha çıxır</td></tr>
+                    <tr><td class="{{ $td }}">Mərkəz (10) → Sumqayıt (30)</td><td class="{{ $td }}">Abşeron</td><td class="{{ $td }}">Abşeron tarifi ilə daha baha çıxır</td></tr>
                     <tr><td class="{{ $td }}">Sumqayıt (30) → mərkəz (10)</td><td class="{{ $td }}">Abşeron</td><td class="{{ $td }}">İstiqamət fərq etmir</td></tr>
                     <tr><td class="{{ $td }}">Mərkəz (10) → Gəncə</td><td class="{{ $td }}">Sifariş qəbul olunmur</td><td class="{{ $td }}">Gəncə heç bir zonada deyil</td></tr>
                 </tbody>
@@ -464,7 +464,7 @@
         <p>Qiyməti hər dəyişdikdən sonra saytda sifariş formasını açıb aşağıdakıları yoxlayın. Sifarişi göndərmək lazım deyil: sağdakı «Sifarişiniz» bloku hesablamanı dərhal göstərir.</p>
         <ul class="{{ $ul }}">
             <li>Hər zonanın daxilində bir marşrut</li>
-            <li>İki fərqli zona arasında marşrut (səviyyəsi böyük zonanın tarifi çıxmalıdır)</li>
+            <li>İki fərqli zona arasında marşrut (daha baha zonanın tarifi çıxmalıdır)</li>
             <li>Zonadan kənar ünvan (xəta mesajı çıxmalıdır)</li>
             <li>Hər nəqliyyat növü</li>
             <li>Pulsuz kq-dan ağır bağlama</li>

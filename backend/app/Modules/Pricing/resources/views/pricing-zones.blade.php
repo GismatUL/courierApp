@@ -3,7 +3,7 @@
 @endassets
 
 <div class="flex flex-col gap-5">
-    <x-admin.page-header description="Kalkulyator ünvanın düşdüyü zonanın tarifi ilə hesablayır: başlanğıc tarif + (məsafə − daxil olan km) × hər km. Ünvanlar fərqli zonalardadırsa, səviyyəsi yüksək olan zonanın tarifi tətbiq olunur. Heç bir zona çəkilməyibsə, «Tariflər» səhifəsindəki ümumi tariflər işləyir.">
+    <x-admin.page-header description="Kalkulyator ünvanın düşdüyü zonanın tarifi ilə hesablayır: başlanğıc tarif + (məsafə − daxil olan km) × hər km. Ünvanlar fərqli zonalardadırsa, həmin marşrut üçün daha baha olan zonanın tarifi tətbiq olunur. Zonalar üst-üstə düşən yerdə səviyyəsi böyük olan zona işləyir. Heç bir zona çəkilməyibsə, «Tariflər» səhifəsindəki ümumi tariflər işləyir.">
         @can('website_guide_read')<x-admin.button variant="ghost" :href="route('admin.website.guide').'#zonalar'"><x-admin.icon name="book-open" class="size-4" /> Təlimat</x-admin.button>@endcan
         <x-admin.button variant="secondary" :href="route('admin.tariffs.index')" wire:navigate><x-admin.icon name="table" class="size-4" /> Ümumi tariflər</x-admin.button>
         @if ($this->can('create'))<x-admin.button wire:click="create"><x-admin.icon name="plus" class="size-4" /> Yeni zona</x-admin.button>@endif
