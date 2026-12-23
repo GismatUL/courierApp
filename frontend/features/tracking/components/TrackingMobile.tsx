@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { BakuMap } from "@/components/ui/BakuMap";
 import { btn } from "@/components/ui/Button";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import type { Tracking } from "@/lib/api/types";
 import { azn } from "@/lib/format";
+import { RouteMap } from "@/features/orders/components/RouteMap";
+import type { RouteLine } from "@/features/orders/useRoute";
 import { CourierCard, EtaCard, PayButton, Route, Steps } from "@/features/tracking/components/TrackingCards";
 import { Delivered } from "@/features/tracking/components/Delivered";
 import { PAY_STATUS, PAYMENT, TONE } from "@/features/tracking/format";
@@ -11,7 +12,7 @@ import { PAY_STATUS, PAYMENT, TONE } from "@/features/tracking/format";
 const mCard = "flex flex-col gap-4 rounded-[20px] bg-card p-5 leading-[1.4]";
 
 /** Figma frame "13 · Mobil / İzləmə" (2:20298): app header 2:20299, map 2:20300, details 2:20301. */
-export function TrackingMobile({ t, share, copied, onRated }: { t: Tracking; share: () => void; copied: boolean; onRated: (t: Tracking) => void }) {
+export function TrackingMobile({ t, route, share, copied, onRated }: { t: Tracking; route: RouteLine; share: () => void; copied: boolean; onRated: (t: Tracking) => void }) {
   return (
     <div className="bg-surface text-ink lg:hidden">
       <header className="sticky top-0 z-40 flex flex-col items-start gap-6 bg-card px-5 py-6 leading-[1.4]">
@@ -22,7 +23,7 @@ export function TrackingMobile({ t, share, copied, onRated }: { t: Tracking; sha
         <StatusBadge tone={TONE[t.status.code]} className="w-[170px]">{t.status.label}</StatusBadge>
       </header>
       <section className="flex flex-col gap-6 bg-card px-5 py-6">
-        <BakuMap width={350} eta={t.eta ? `${t.eta.minutes} dəq` : "—"} className="max-w-full" />
+        <RouteMap route={route} empty="Marşrut yüklənir…" className="h-[240px] w-full" />
         <EtaCard t={t} mobile />
       </section>
       <div className="flex flex-col gap-6 px-5 py-6">

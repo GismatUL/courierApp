@@ -2,7 +2,6 @@
 import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { BakuMap } from "@/components/ui/BakuMap";
 import { Container } from "@/components/ui/Container";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { btn } from "@/components/ui/Button";
@@ -10,6 +9,8 @@ import { ApiError, apiGet, errorText } from "@/lib/api/client";
 import type { OrderStatus, Tracking } from "@/lib/api/types";
 import { azn } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { RouteMap } from "@/features/orders/components/RouteMap";
+import { useTrackedRoute } from "@/features/orders/useRoute";
 import { CourierCard, EtaCard, PayButton, Route, Steps } from "@/features/tracking/components/TrackingCards";
 import { Delivered } from "@/features/tracking/components/Delivered";
 import { TrackingLookup } from "@/features/tracking/components/TrackingLookup";
@@ -17,7 +18,7 @@ import { TrackingMobile } from "@/features/tracking/components/TrackingMobile";
 import { PAY_STATUS, PAYMENT, TONE } from "@/features/tracking/format";
 
 /* Figma frame "03 · Sifarişi izlə" (2:20235), mobile 13 (2:20298). Data: GET /track/{id}, refreshed every 15 s
-   while a courier has the order. There is no live GPS yet: the map stays schematic and the ETA is an estimate. */
+   while a courier has the order. There is no live GPS yet: the map shows the route, not the courier, and the ETA is an estimate. */
 
 const POLL_MS = 15_000;
 const HEADLINE: Record<OrderStatus, string> = {
@@ -64,6 +65,8 @@ function TrackingView() {
     return () => clearInterval(timer);
   }, [open, load]);
 
+  const route = useTrackedRoute(data?.tracking_id, lang);
+
   const share = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
@@ -77,7 +80,7 @@ function TrackingView() {
 
   return (
     <>
-      <TrackingMobile t={data} share={share} copied={copied} onRated={setData} />
+      <TrackingMobile t={data} route={route} share={share} copied={copied} onRated={setData} />
       <div className="hidden bg-surface lg:block">
         <Container className="flex flex-col gap-7 pb-16 pt-10 leading-[1.4]">
           <p className="whitespace-pre text-[13px] font-medium text-muted">
@@ -92,9 +95,7 @@ function TrackingView() {
 
           <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
             <div className="flex min-w-0 flex-col gap-4 lg:w-[840px] lg:min-w-0 lg:shrink">
-              <div className="overflow-hidden rounded-[33.6px]">
-                <BakuMap width={840} eta={data.eta ? `${data.eta.minutes} dəq` : "—"} className="max-w-full" />
-              </div>
+              <RouteMap route={route} empty="Marşrut yüklənir…" className="h-[480px] w-full !rounded-3xl" />
               <EtaCard t={data} />
               <div className="flex flex-col gap-5 rounded-3xl bg-card p-6">
                 <h2 className="text-[23px] font-bold text-ink">Marşrut</h2>

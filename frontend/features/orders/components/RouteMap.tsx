@@ -18,7 +18,11 @@ const pin = (L: any, letter: string) =>
  * The order's route on a real map: lettered stops joined by the road, or by a straight dashed line while the road is
  * unknown. The desktop and mobile forms are both in the page, so the map is only created once its box is visible.
  */
-export function RouteMap({ route, className }: { route: RouteLine; className?: string }) {
+export function RouteMap({ route, className, empty = "Ünvanları daxil edin — marşrut burada görünəcək." }: {
+  route: RouteLine; className?: string;
+  /** Shown while there is no stop to draw. */
+  empty?: string;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState<{ L: any; map: any; layer: any } | null>(null);
   const [failed, setFailed] = useState(false);
@@ -70,7 +74,7 @@ export function RouteMap({ route, className }: { route: RouteLine; className?: s
       <div ref={box} className="absolute inset-0" />
       {(failed || !route.stops.length) && (
         <p className="pointer-events-none absolute inset-x-3 top-3 z-[1000] ml-10 rounded-xl bg-card/95 px-3 py-2 text-[13px] font-semibold leading-[1.4] text-muted">
-          {failed ? "Xəritəni yükləmək alınmadı." : route.failed ? "Marşrutu xəritədə göstərmək alınmadı." : "Ünvanları daxil edin — marşrut burada görünəcək."}
+          {failed ? "Xəritəni yükləmək alınmadı." : route.failed ? "Marşrutu xəritədə göstərmək alınmadı." : empty}
         </p>
       )}
     </div>

@@ -9,6 +9,7 @@ use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Services\OrderRatings;
 use App\Modules\Orders\Services\OrderWorkflow;
 use App\Shared\Http\PrivateFile;
+use App\Shared\Maps\RoadRoute;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -26,6 +27,21 @@ class TrackingController
             && (! $request->hasSession() || $auth->sessionMatchesPassword($request, $client));
 
         return new TrackingResource($order, $owner);
+    }
+
+    /**
+     * Public: GET /track/{trackingId}/route, the same shape as POST /route. The points the order was priced with and
+     * the road between them. Apart from show(), which the page asks for every 15 seconds, because the route does not change.
+     */
+    public function route(string $trackingId, RoadRoute $road): JsonResponse
+    {
+        $stops = $this->load(Order::query(), $trackingId)->stops()
+            ->selectRaw('ST_Y(location::geometry) as lat, ST_X(location::geometry) as lng')
+            ->get()
+            ->map(fn ($s) => $s->lat === null ? null : ['lat' => (float) $s->lat, 'lng' => (float) $s->lng])
+            ->all();
+
+        return response()->json(['data' => ['stops' => $stops, 'path' => in_array(null, $stops, true) ? null : $road->path($stops)]]);
     }
 
     /** The owner's delivery photo. */

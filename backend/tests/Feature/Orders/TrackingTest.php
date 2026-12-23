@@ -14,10 +14,13 @@ use App\Modules\Orders\Services\OrderPlacement;
 use App\Modules\Orders\Services\OrderTracking;
 use App\Modules\Orders\Services\OrderWorkflow;
 use App\Modules\Pricing\Database\Seeders\PricingSeeder;
+use App\Shared\Maps\Place;
+use App\Shared\Maps\PlaceToken;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -89,6 +92,34 @@ class TrackingTest extends TestCase
         $this->assertIsInt($data['eta']['minutes']);
 
         $this->getJson('/api/v1/track/KNAAAAAAAA')->assertNotFound()->assertJsonPath('message', 'Tapılmadı.');
+    }
+
+    public function test_anyone_with_the_link_gets_the_route_for_the_map(): void
+    {
+        config(['services.maps.osrm_url' => 'http://osrm.test']);
+        Http::fake(['osrm.test/*' => Http::response(['routes' => [['geometry' => ['coordinates' => [[49.82, 40.41], [49.85, 40.4], [49.88, 40.38]]]]]])]);
+        $stop = function (string $title, float $lat, float $lng): array {
+            $place = new Place($title, null, $lat, $lng);
+
+            return ['address' => $place->label(), 'place_id' => PlaceToken::issue($place), 'contact_phone' => '+994557654321'];
+        };
+        [$order] = app(OrderPlacement::class)->place($this->client, [
+            'vehicle' => 'moto', 'mode' => 'fast', 'weight' => 2, 'payment_method' => 'cash',
+            'stops' => [$stop('Rəsulzadə', 40.41, 49.82), $stop('Ağ Şəhər', 40.38, 49.88)],
+        ]);
+
+        $this->getJson("/api/v1/track/{$order->tracking_id}/route")->assertOk()->assertExactJson(['data' => [
+            'stops' => [['lat' => 40.41, 'lng' => 49.82], ['lat' => 40.38, 'lng' => 49.88]],
+            'path' => [[40.41, 49.82], [40.4, 49.85], [40.38, 49.88]],
+        ]]);
+    }
+
+    public function test_the_route_of_an_order_without_map_points_is_empty(): void
+    {
+        $order = $this->order();
+
+        $this->getJson("/api/v1/track/{$order->tracking_id}/route")->assertOk()->assertExactJson(['data' => ['stops' => [null, null], 'path' => null]]);
+        $this->getJson('/api/v1/track/KNAAAAAAAA/route')->assertNotFound();
     }
 
     public function test_owner_sees_contacts_courier_phone_and_price_but_another_client_does_not(): void
