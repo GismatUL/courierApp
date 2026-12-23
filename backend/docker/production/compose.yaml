@@ -14,6 +14,7 @@ x-php: &php
   environment:
     DB_HOST: db
     DB_PORT: 5432
+    OSRM_URL: ${OSRM_URL:-http://osrm:5000}
   depends_on:
     db:
       condition: service_healthy
@@ -63,10 +64,10 @@ services:
       timeout: 3s
       retries: 10
 
-  # Optional road routing for the order map (App\Shared\Maps\RoadRoute). Off unless shared/.env has
-  # COMPOSE_PROFILES=routing and OSRM_URL=http://osrm:5000. The first start downloads the map of Azerbaijan and
-  # prepares it (some minutes); until then the website draws a straight dashed line. Nothing here blocks a deploy.
-  # To refresh the map data: remove the volume kuryer-api_osrm and deploy again.
+  # Road routing for the order map (App\Shared\Maps\RoadRoute). In a profile so that it can never fail a deploy:
+  # deploy-backend.yml starts it separately, after the site is up. The first start downloads the map of Azerbaijan
+  # and prepares it (some minutes); until then the website draws a straight dashed line.
+  # To refresh the map data: remove the osrm container and the volume kuryer-api_osrm, then deploy again.
   osrm-data:
     image: alpine:3.22
     profiles: [routing]
@@ -84,7 +85,7 @@ services:
         done
 
   osrm:
-    image: ghcr.io/project-osrm/osrm-backend:v5.27.1
+    image: ghcr.io/project-osrm/osrm-backend:v26.11.0
     profiles: [routing]
     restart: unless-stopped
     mem_limit: 1500m
