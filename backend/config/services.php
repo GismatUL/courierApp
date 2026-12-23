@@ -49,6 +49,8 @@ return [
     'maps' => [
         'provider' => env('MAPS_PROVIDER', 'photon'),
         'photon_url' => env('PHOTON_URL', 'https://photon.komoot.io'),
+        // OSRM server that gives the road path drawn on the order map; empty = a straight dashed line.
+        'osrm_url' => rtrim((string) env('OSRM_URL', ''), '/'),
     ],
 
 ];

@@ -1,33 +1,9 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Loader2, X } from "lucide-react";
-
-type LatLng = { lat: number; lng: number };
-
-const BAKU: LatLng = { lat: 40.4093, lng: 49.8671 };
-const LEAFLET = "https://unpkg.com/leaflet@1.9.4/dist/leaflet";
+import { BAKU, loadLeaflet, tiles, type LatLng } from "@/lib/leaflet";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-let leaflet: Promise<any> | null = null;
-
-/** Leaflet from unpkg, as on the admin zone map (no API key, OpenStreetMap tiles); loaded once, on first use. */
-function loadLeaflet(): Promise<any> {
-  const w = window as any;
-  if (w.L) return Promise.resolve(w.L);
-  leaflet ??= new Promise((resolve, reject) => {
-    const css = document.createElement("link");
-    css.rel = "stylesheet";
-    css.href = `${LEAFLET}.css`;
-    document.head.appendChild(css);
-    const script = document.createElement("script");
-    script.src = `${LEAFLET}.js`;
-    script.onload = () => resolve(w.L);
-    script.onerror = () => { leaflet = null; reject(new Error("leaflet")); };
-    document.head.appendChild(script);
-  });
-  return leaflet;
-}
-
 type Props = {
   /** Where the pin starts: the chosen suggestion, else the centre of Baku. */
   start?: LatLng | null;
@@ -52,10 +28,7 @@ export function MapPicker({ start, address, busy, error, onConfirm, onClose }: P
       if (!live || !box.current) return;
       const at = start ?? BAKU;
       map = L.map(box.current, { zoomControl: true }).setView([at.lat, at.lng], start ? 17 : 12);
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 19,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-      }).addTo(map);
+      tiles(L).addTo(map);
       const icon = L.divIcon({
         className: "",
         html: '<div style="width:28px;height:28px;border-radius:50% 50% 50% 0;background:#d0202c;transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35)"></div>',

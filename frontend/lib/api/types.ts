@@ -69,6 +69,8 @@ export type Quote = {
   lines: { code: string; label: string; amount: string }[];
   promo: { code: string; applied: boolean; message: string | null } | null;
 };
+/** POST /api/v1/route: where each stop is (null = not found) and [lat, lng] along the road (null = unknown). */
+export type Route = { stops: ({ lat: number; lng: number } | null)[]; path: [number, number][] | null };
 export type Tariffs = {
   vehicles: { vehicle: QuoteInput["vehicle"]; label: string; base: string; per_km: string; per_stop: string; per_wait_min: string; per_kg: string; free_kg: string; max_kg: string }[];
   extras: { code: string; label: string; price: string }[];
